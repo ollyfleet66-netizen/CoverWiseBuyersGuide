@@ -7,7 +7,7 @@ import { sections } from "@/lib/sections";
 type Answer = { status: "pass" | "attention" | "fail" | "na"; note: string };
 type Answers = Record<string, Answer>;
 type Fault = { title: string; relevance: string; evidence: string; symptoms: string; practicalCheck: string; specialistCheck: string; consequence: string };
-type Intelligence = { status: string; researchedAt: string; vehicleMatch: string; overview: string; goodPoints: string[]; commonFaults: Fault[]; valuation: { currency: string; low: number | null; fair: number | null; high: number | null; askingPrice: number | null; assessment: string; sampleSize: number; mileageAdjusted: boolean; comparables: { title: string; price: number; mileage: number | null; year: string; url: string }[] }; motAnalysis: { summary: string; timeline: { date: string; result: string; mileage: number | null; defects: string[]; advisories: string[] }[]; mileageTrend: string; recurringPatterns: string[]; possibleOutstandingItems: string[]; dataLimitations: string[] }; sellerQuestions: string[]; inspectionItems: { area: string; check: string; resultOptions: string[] }[]; limitations: string[]; sources: { title: string; url: string; sourceType: string }[] };
+type Intelligence = { status: string; researchedAt: string; vehicleMatch: string; overview: string; goodPoints: string[]; commonFaults: Fault[]; vehicleSpecificIssues: { title: string; detail: string; source: string; date: string }[]; valuation: { currency: string; low: number | null; fair: number | null; high: number | null; askingPrice: number | null; assessment: string; sampleSize: number; mileageAdjusted: boolean; comparables: { title: string; price: number; mileage: number | null; year: string; url: string }[] }; motAnalysis: { summary: string; timeline: { date: string; result: string; mileage: number | null; defects: string[]; advisories: string[] }[]; mileageTrend: string; recurringPatterns: string[]; possibleOutstandingItems: string[]; dataLimitations: string[] }; sellerQuestions: string[]; inspectionItems: { area: string; check: string; resultOptions: string[] }[]; limitations: string[]; sources: { title: string; url: string; sourceType: string }[] };
 
 export default function GuidePage() {
   const { token } = useParams<{ token: string }>();
@@ -63,6 +63,12 @@ export default function GuidePage() {
   const total = sections.reduce((n, s) => n + s.items.length, 0);
   const completed = Object.keys(answers).filter(k => answers[k]?.status).length;
   const progress = Math.round(completed / total * 100);
+  const mileagePoints = (intelligence?.motAnalysis.timeline || []).filter((event) => typeof event.mileage === "number" && Number.isFinite(event.mileage)).map((event) => ({ date: event.date, mileage: event.mileage as number })).sort((a,b) => new Date(a.date).getTime() - new Date(b.date).getTime());
+  const mileageMax = mileagePoints.length ? Math.max(...mileagePoints.map(p => p.mileage)) : 0;
+  const mileageMin = mileagePoints.length ? Math.min(...mileagePoints.map(p => p.mileage)) : 0;
+  const mileageRange = Math.max(1, mileageMax - mileageMin);
+  const mileageCoords = mileagePoints.map((p,i) => ({ ...p, x: mileagePoints.length < 2 ? 50 : 44 + i * (512 / (mileagePoints.length - 1)), y: 150 - ((p.mileage - mileageMin) / mileageRange) * 112 }));
+  const peakMileage = mileagePoints.find(p => p.mileage === mileageMax);
 
   function update(key: string, patch: Partial<Answer>) {
     setAnswers(old => ({ ...old, [key]: { status: old[key]?.status || "na", note: old[key]?.note || "", ...patch } }));
@@ -126,7 +132,7 @@ export default function GuidePage() {
             <article className="check-item">
               <p style={{fontSize:12,lineHeight:1.6}}>{intelligence.valuation.assessment}</p>
               <div style={{display:"grid",gridTemplateColumns:"repeat(3,minmax(0,1fr))",gap:10,marginTop:14}}>
-                {[["Low",intelligence.valuation.low],["Fair",intelligence.valuation.fair],["High",intelligence.valuation.high]].map(([label,value])=><div key={String(label)} style={{background:"#f1f5f2",borderRadius:10,padding:12}}><small style={{color:"#718080"}}>{String(label)}</small><div style={{fontWeight:700,fontSize:18,marginTop:4}}>{typeof value==="number"?new Intl.NumberFormat("en-GB",{style:"currency",currency:intelligence.valuation.currency||"GBP",maximumFractionDigits:0}).format(value):"Unavailable"}</div></div>)}
+                {[["Low",intelligence.valuation.low,"#b45309","#fff7ed"],["Fair",intelligence.valuation.fair,"#167044","#edf8f0"],["High",intelligence.valuation.high,"#2563a6","#eff6ff"]].map(([label,value,color,bg])=><div key={String(label)} style={{background:String(bg),border:"1px solid "+String(color)+"30",borderRadius:12,padding:14}}><small style={{color:String(color),fontWeight:800,letterSpacing:".06em"}}>{String(label)} MARKET GUIDE</small><div style={{fontWeight:900,fontSize:21,marginTop:6,color:String(color)}}>{typeof value==="number"?new Intl.NumberFormat("en-GB",{style:"currency",currency:intelligence.valuation.currency||"GBP",maximumFractionDigits:0}).format(value):"Unavailable"}</div></div>)}
               </div>
               <p style={{fontSize:11,color:"#718080",marginTop:12}}>Based on {intelligence.valuation.sampleSize} comparable listings found. {intelligence.valuation.mileageAdjusted?"Mileage considered in comparison.":"Mileage adjustment not established."} Advertised prices, not confirmed sale prices.</p>
               {intelligence.valuation.comparables.length>0&&<div style={{display:"grid",gap:7,marginTop:12}}>{intelligence.valuation.comparables.map((c,i)=><a key={i} href={c.url} target="_blank" rel="noreferrer" style={{fontSize:12,color:"#1d6a58"}}>{c.title} · {new Intl.NumberFormat("en-GB",{style:"currency",currency:"GBP",maximumFractionDigits:0}).format(c.price)} · {c.mileage?c.mileage.toLocaleString("en-GB")+" miles":"Mileage unavailable"} <ExternalLink size={11} style={{display:"inline"}}/></a>)}</div>}
@@ -137,12 +143,14 @@ export default function GuidePage() {
             <article className="check-item">
               <p style={{fontSize:13,lineHeight:1.65}}>{intelligence.motAnalysis.summary}</p>
               <p style={{fontSize:12,lineHeight:1.65}}><b>Mileage trend:</b> {intelligence.motAnalysis.mileageTrend}</p>
-              {intelligence.motAnalysis.timeline.map((event,i)=><div key={i} style={{borderTop:"1px solid #e5ebe7",paddingTop:10,marginTop:10}}>
-                <b style={{fontSize:13}}>{event.date} · {event.result}</b>
-                {event.mileage!==null&&<p style={{fontSize:11,color:"#718080"}}>{event.mileage.toLocaleString("en-GB")} miles recorded</p>}
-                {event.defects.length>0&&<p style={{fontSize:12}}><b>Failures/defects:</b> {event.defects.join("; ")}</p>}
-                {event.advisories.length>0&&<p style={{fontSize:12}}><b>Advisories:</b> {event.advisories.join("; ")}</p>}
-              </div>)}
+              <div style={{display:"grid",gap:13,marginTop:18}}>
+                {intelligence.motAnalysis.timeline.map((event,i)=>{const failed=event.result.toLowerCase().includes("fail");const passed=event.result.toLowerCase().includes("pass");return <article key={i} style={{background:"#fff",border:"1px solid #dfe8e2",borderRadius:13,padding:"17px 19px",boxShadow:"0 3px 12px rgba(25,55,40,.04)"}}>
+                  <div style={{display:"flex",justifyContent:"space-between",alignItems:"center",gap:12,flexWrap:"wrap",marginBottom:12}}><div><div style={{fontSize:11,color:"#718080",fontWeight:700,letterSpacing:".08em"}}>MOT TEST · {event.date}</div><div style={{fontSize:17,fontWeight:800,color:"#172b2b",marginTop:4}}>{event.mileage!==null?event.mileage.toLocaleString("en-GB")+" miles":"Mileage not recorded"}</div></div><span style={{borderRadius:30,padding:"7px 12px",fontSize:12,fontWeight:800,background:failed?"#fff0ef":passed?"#e9f6ed":"#f1f3f2",color:failed?"#b42318":passed?"#237a42":"#52615a"}}>{event.result}</span></div>
+                  {event.advisories.length>0&&<div style={{background:"#fff8eb",border:"1px solid #f3d9a8",borderRadius:9,padding:"11px 13px",marginTop:9}}><div style={{fontSize:13,fontWeight:800,color:"#b96b08",marginBottom:5}}>ADVISORIES</div>{event.advisories.map((item,j)=><p key={j} style={{fontSize:14,lineHeight:1.55,color:"#202923",margin:"4px 0"}}>{item}</p>)}</div>}
+                  {event.defects.length>0&&<div style={{background:"#fff1f0",border:"1px solid #f0c4c0",borderRadius:9,padding:"11px 13px",marginTop:9}}><div style={{fontSize:13,fontWeight:800,color:"#c12d26",marginBottom:5}}>FAILURES / DEFECTS</div>{event.defects.map((item,j)=><p key={j} style={{fontSize:14,lineHeight:1.55,color:"#202923",margin:"4px 0"}}>{item}</p>)}</div>}
+                  {event.advisories.length===0&&event.defects.length===0&&<div style={{background:"#f0f8f2",borderRadius:8,padding:"10px 12px",fontSize:13,color:"#267342",fontWeight:700}}>No advisories or defects recorded for this test.</div>}
+                </article>})}
+              </div>
               {intelligence.motAnalysis.recurringPatterns.length>0&&<><b style={{fontSize:13}}>Recurring patterns</b><ul style={{fontSize:12,lineHeight:1.6,paddingLeft:20}}>{intelligence.motAnalysis.recurringPatterns.map((x,i)=><li key={i}>{x}</li>)}</ul></>}
               {intelligence.motAnalysis.possibleOutstandingItems.length>0&&<><b style={{fontSize:13}}>Items to verify with the seller</b><ul style={{fontSize:12,lineHeight:1.6,paddingLeft:20}}>{intelligence.motAnalysis.possibleOutstandingItems.map((x,i)=><li key={i}>{x}</li>)}</ul></>}
               {intelligence.motAnalysis.dataLimitations.length>0&&<p style={{fontSize:11,color:"#718080"}}>History limitations: {intelligence.motAnalysis.dataLimitations.join("; ")}</p>}
@@ -164,9 +172,10 @@ export default function GuidePage() {
               <p style={{fontSize:12,lineHeight:1.6,marginBottom:0}}><b>Potential consequence:</b> {fault.consequence}</p>
             </article>)}</div>
           </section>
+          {intelligence.vehicleSpecificIssues?.length>0&&<section style={{marginTop:24}}><h2 style={{fontFamily:"Georgia",fontSize:23}}>Issues flagged on this vehicle</h2><p style={{fontSize:12,color:"#718080",lineHeight:1.6}}>These points come from this vehicle's supplied records, not general model research. An MOT advisory is not proof that the issue remains unresolved.</p><div style={{display:"grid",gap:10}}>{intelligence.vehicleSpecificIssues.map((issue,i)=><article key={i} className="check-item" style={{borderLeft:"4px solid #d97706",padding:16}}><b style={{fontSize:15}}>{issue.title}</b><p style={{fontSize:14,lineHeight:1.6,color:"#26352d",margin:"8px 0"}}>{issue.detail}</p><small style={{color:"#718080"}}>{[issue.date,issue.source].filter(Boolean).join(" · ")}</small></article>)}</div></section>}
           <section style={{marginTop:24}}>
             <h2 style={{fontFamily:"Georgia",fontSize:23}}>Questions to ask the seller</h2>
-            <ol style={{paddingLeft:22,lineHeight:1.8,fontSize:13}}>{intelligence.sellerQuestions.map((q,i)=><li key={i}>{q}</li>)}</ol>
+            <ol style={{paddingLeft:24,lineHeight:1.75,fontSize:15,fontWeight:700,color:"#24352c"}}>{intelligence.sellerQuestions.map((q,i)=><li key={i} style={{padding:"8px 0 8px 5px",borderBottom:"1px solid #e8eee9"}}>{q}</li>)}</ol>
           </section>
           <section style={{marginTop:24}}>
             <h2 style={{fontFamily:"Georgia",fontSize:23}}>Tailored inspection points</h2>
