@@ -18,6 +18,8 @@ export default function GuidePage() {
   const [error, setError] = useState("");
   const [saved, setSaved] = useState(false);
   const [saving, setSaving] = useState(false);
+  const [researchBusy, setResearchBusy] = useState(false);
+  const [researchError, setResearchError] = useState("");
 
   useEffect(() => {
     fetch("/api/guides/" + token).then(async r => {
@@ -35,7 +37,7 @@ export default function GuidePage() {
         const response = await fetch("/api/guides/" + token);
         if (!response.ok) return;
         const data = await response.json();
-        if (data.vehicle?.intelligenceStatus === "complete") {
+        if (data.vehicle?.intelligenceStatus === "complete" || data.vehicle?.intelligenceStatus === "failed") {
           setVehicle(data.vehicle);
           window.clearInterval(timer);
         }
@@ -43,6 +45,18 @@ export default function GuidePage() {
     }, 5000);
     return () => window.clearInterval(timer);
   }, [loading, vehicle.intelligenceStatus, token]);
+
+  async function retryResearch() {
+    setResearchBusy(true); setResearchError("");
+    try {
+      const response = await fetch("/api/guides/" + token, { method: "POST" });
+      const result = await response.json();
+      if (!response.ok) throw new Error(result.error || "AI research failed.");
+      const refreshed = await fetch("/api/guides/" + token);
+      if (refreshed.ok) setVehicle((await refreshed.json()).vehicle || {});
+    } catch (e) { setResearchError(e instanceof Error ? e.message : "Research failed. Please try again."); setVehicle(old => ({...old,intelligenceStatus:"failed"})); }
+    finally { setResearchBusy(false); }
+  }
 
   const section = sections[index];
   const intelligence = vehicle.intelligence as Intelligence | null;
@@ -160,7 +174,7 @@ export default function GuidePage() {
           </section>
           {intelligence.limitations.length>0&&<section className="check-item" style={{marginTop:22}}><h3 style={{fontSize:14}}><AlertTriangle size={15} style={{display:"inline",verticalAlign:"middle"}}/> Research limitations</h3><ul style={{paddingLeft:20,fontSize:11,lineHeight:1.7}}>{intelligence.limitations.map((x,i)=><li key={i}>{x}</li>)}</ul></section>}
           <section style={{marginTop:24}}><h2 style={{fontFamily:"Georgia",fontSize:23}}>Research sources</h2><div style={{display:"grid",gap:8}}>{intelligence.sources.map((source,i)=><a key={i} href={source.url} target="_blank" rel="noreferrer" style={{fontSize:11,color:"#1d6a58",display:"flex",gap:7,alignItems:"center"}}>{source.title} <ExternalLink size={12}/></a>)}</div><small style={{color:"#718080"}}>Research generated {new Date(intelligence.researchedAt).toLocaleDateString("en-GB")}. Verify important details independently.</small></section>
-        </> : <section className="check-item" style={{marginTop:20}}><h2 style={{fontFamily:"Georgia",fontSize:22}}>Vehicle research in progress</h2><p style={{fontSize:13,lineHeight:1.6}}>Your report is ready. CoverWise is researching this exact vehicle configuration now. This section will update automatically when the research is complete.</p><p style={{fontSize:11,color:"#718080"}}>Do not treat the generic inspection checklist as a substitute for vehicle-specific research.</p></section>}
+        </> : <section className="check-item" style={{marginTop:20}}><h2 style={{fontFamily:"Georgia",fontSize:22}}>{vehicle.intelligenceStatus === "failed" ? "AI research needs attention" : "Vehicle research in progress"}</h2><p style={{fontSize:13,lineHeight:1.6}}>{vehicle.intelligenceStatus === "failed" ? "The AI research request did not complete. Your vehicle details are saved, and you can retry without creating another lookup." : "Your report is ready. CoverWise is researching this exact vehicle configuration now. This section will update automatically when the research is complete."}</p>{researchError && <p className="error">{researchError}</p>}<button type="button" className="save-btn" disabled={researchBusy || vehicle.intelligenceStatus === "pending"} onClick={retryResearch}>{researchBusy ? "Researching vehicle…" : vehicle.intelligenceStatus === "pending" ? "Research running…" : "Retry AI research"}</button><p style={{fontSize:11,color:"#718080"}}>Do not treat the generic inspection checklist as a substitute for vehicle-specific research.</p></section>}
         <div style={{borderTop:"1px solid #e5ebe7",marginTop:35,paddingTop:28}}>
           <div className="guide-kicker">YOUR OWN INSPECTION</div>
           <div className="guide-heading"><div><h1>{section.title}</h1><p>{section.subtitle}</p></div><div className="step-count">{index+1}<span>/{sections.length}</span></div></div>
