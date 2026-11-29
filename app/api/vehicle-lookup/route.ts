@@ -16,6 +16,8 @@ function clean(value: unknown): unknown {
 }
 
 export async function POST(req: NextRequest) {
+  const adminKey = process.env.GUIDE_ADMIN_KEY;
+  if (!adminKey || req.headers.get("x-guide-admin-key") !== adminKey) return NextResponse.json({ error: "Invalid admin key." }, { status: 401 });
   const apiKey = process.env.COVERWISE_API_KEY;
   if (!apiKey) return NextResponse.json({ error: "Vehicle data lookup is not configured. Add COVERWISE_API_KEY in Vercel." }, { status: 503 });
   const body = await req.json().catch(() => null);
