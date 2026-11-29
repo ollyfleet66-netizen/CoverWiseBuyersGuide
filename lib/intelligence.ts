@@ -131,7 +131,7 @@ export async function generateVehicleIntelligence(vehicle: Record<string, unknow
   const transmission = String(vehicle.transmission || "");
   const body = {
     model: process.env.OPENAI_MODEL || "gpt-5.4",
-    tools: [{ type: "web_search", search_context_size: "high" }],
+    tools: [{ type: "web_search", search_context_size: "medium" }],
     tool_choice: "required",
     text: { format: { type: "json_schema", name: "coverwise_vehicle_intelligence", strict: true, schema } },
     input: [
@@ -151,7 +151,7 @@ The customer report has fixed limits: overview <=60 words; max 5 good points <=2
       },
       {
         role: "user",
-        content: "Create the CoverWise report for this exact UK vehicle. Vehicle identity: " + JSON.stringify({ make, model, year, fuel, engine, transmission, colour: vehicle.colour, bodyType: vehicle.bodyType, registration: vehicle.registration, askingPrice: vehicle.price, recordedMileage: vehicle.mileage }) + ". Raw vehicle-provider data, including any available MOT tests, advisories, failures and odometer readings: " + JSON.stringify(vehicle.sourceData || {}).slice(0, 50000) + ". First verify exact generation and configuration. Research model-specific faults and strengths. Analyse every MOT event and mileage reading present in the supplied data. Build a dated MOT timeline, identify recurring advisories/defects and mileage inconsistencies, and list possible outstanding items only when later records do not show resolution; an advisory alone is not proof it remains unresolved. Never invent missing tests or mileage. Use the supplied asking price and conduct live web research for comparable UK listings matching exact derivative, generation, year, engine, transmission, drivetrain and as-close-as-possible mileage. Return low, fair midpoint and high asking-price benchmarks only if you find enough genuine comparable listings; otherwise use null benchmarks and explain limitations. Include up to 8 comparables with real listing URLs, asking prices, years and mileages. Do not treat asking prices as completed sale prices. Adjust interpretation for mileage and condition where evidence allows. Generate seller questions and inspection points tailored to both model risks and actual MOT/mileage findings. If data is missing, say so rather than guessing."
+        content: "Create the CoverWise report for this exact UK vehicle. Vehicle identity: " + JSON.stringify({ make, model, year, fuel, engine, transmission, colour: vehicle.colour, bodyType: vehicle.bodyType, registration: vehicle.registration, askingPrice: vehicle.price, recordedMileage: vehicle.mileage }) + ". Raw vehicle-provider data, including any available MOT tests, advisories, failures and odometer readings: " + JSON.stringify(vehicle.sourceData || {}).slice(0, 25000) + ". First verify exact generation and configuration. Research the strongest 3–5 model-specific issues and strengths; do not force a minimum. Analyse every MOT event and mileage reading present in the supplied data. Build a dated MOT timeline, identify recurring advisories/defects and mileage inconsistencies, and list possible outstanding items only when later records do not show resolution; an advisory alone is not proof it remains unresolved. Never invent missing tests or mileage. Use the supplied asking price and conduct focused live web research for up to 5 comparable UK listings matching exact derivative, generation, year, engine, transmission, drivetrain and as-close-as-possible mileage. Return low, fair midpoint and high asking-price benchmarks only if you find enough genuine comparable listings; otherwise use null benchmarks and explain limitations. Include up to 8 comparables with real listing URLs, asking prices, years and mileages. Do not treat asking prices as completed sale prices. Adjust interpretation for mileage and condition where evidence allows. Generate seller questions and inspection points tailored to both model risks and actual MOT/mileage findings. If data is missing, say so rather than guessing."
       }
     ]
   };
@@ -160,7 +160,7 @@ The customer report has fixed limits: overview <=60 words; max 5 good points <=2
       method: "POST",
       headers: { "Authorization": "Bearer " + apiKey, "Content-Type": "application/json" },
       body: JSON.stringify(body),
-      signal: AbortSignal.timeout(55000)
+      signal: AbortSignal.timeout(58000)
     });
     if (!response.ok) {
       const details = (await response.text()).slice(0, 700);
