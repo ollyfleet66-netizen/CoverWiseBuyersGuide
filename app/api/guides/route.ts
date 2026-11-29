@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { hashToken, newAccessToken } from "@/lib/guide";
 import { z } from "zod";
+import { Prisma } from "@prisma/client";
 export const runtime = "nodejs";
 const schema = z.object({
   registration: z.string().min(2).max(8),
@@ -39,7 +40,7 @@ export async function POST(req:NextRequest){
     sourceData: vehicleData
   };
   const token=newAccessToken();
-  await prisma.guide.create({data:{tokenHash:hashToken(token),vehicle,expiresAt:new Date(Date.now()+30*24*60*60*1000)}});
+  await prisma.guide.create({data:{tokenHash:hashToken(token),vehicle: vehicle as Prisma.InputJsonValue,expiresAt:new Date(Date.now()+30*24*60*60*1000)}});
   const base=process.env.NEXT_PUBLIC_APP_URL || req.nextUrl.origin;
   return NextResponse.json({url:base.replace(/\/$/,"")+"/guide/"+token,vehicle});
 }
