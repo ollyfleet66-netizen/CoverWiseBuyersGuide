@@ -5,6 +5,7 @@ import { z } from "zod";
 import { Prisma } from "@prisma/client";
 import { generateVehicleIntelligence } from "@/lib/intelligence";
 export const runtime = "nodejs";
+export const maxDuration = 60;
 
 const schema = z.object({
   registration: z.string().min(2).max(8),
