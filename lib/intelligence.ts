@@ -120,7 +120,7 @@ function enforceLimits(data: VehicleIntelligence): VehicleIntelligence {
   return data;
 }
 
-export async function generateVehicleIntelligence(vehicle: Record<string, unknown>): Promise<VehicleIntelligence | null> {
+export async function startVehicleIntelligence(vehicle: Record<string, unknown>): Promise<string> {
   const apiKey = process.env.OPENAI_API_KEY;
   if (!apiKey) throw new Error("OPENAI_API_KEY is missing from the deployed Vercel environment.");
   const make = String(vehicle.make || "");
@@ -130,6 +130,7 @@ export async function generateVehicleIntelligence(vehicle: Record<string, unknow
   const engine = String(vehicle.engine || "");
   const transmission = String(vehicle.transmission || "");
   const body = {
+    background: true,
     model: process.env.OPENAI_MODEL || "gpt-5.4",
     tools: [{ type: "web_search", search_context_size: "medium" }],
     tool_choice: "required",
@@ -160,7 +161,7 @@ The customer report has fixed limits: overview <=60 words; max 5 good points <=2
       method: "POST",
       headers: { "Authorization": "Bearer " + apiKey, "Content-Type": "application/json" },
       body: JSON.stringify(body),
-      signal: AbortSignal.timeout(58000)
+      signal: AbortSignal.timeout(20000)
     });
     if (!response.ok) {
       const details = (await response.text()).slice(0, 700);
@@ -168,14 +169,45 @@ The customer report has fixed limits: overview <=60 words; max 5 good points <=2
       throw new Error("OpenAI returned HTTP " + response.status + ": " + details);
     }
     const result = await response.json();
-    const textOutput = (result.output || []).flatMap((item: any) => item.content || []).find((item: any) => item.type === "output_text")?.text;
-    if (!textOutput) throw new Error("OpenAI returned no report text. Response status: " + String(result.status || "unknown") + ".");
+    if (!result.id) throw new Error("OpenAI accepted the request but did not return a research job ID.");
+    return String(result.id);
+  } catch (error) {
+    console.error("CoverWise intelligence start failed", error);
+    throw error instanceof Error ? error : new Error("Unknown OpenAI research error.");
+  }
+}
+
+export type IntelligencePoll =
+  | { status: "pending" }
+  | { status: "complete"; intelligence: VehicleIntelligence }
+  | { status: "failed"; error: string };
+
+export async function pollVehicleIntelligence(responseId: string): Promise<IntelligencePoll> {
+  const apiKey = process.env.OPENAI_API_KEY;
+  if (!apiKey) throw new Error("OPENAI_API_KEY is missing from the deployed Vercel environment.");
+  const response = await fetch("https://api.openai.com/v1/responses/" + encodeURIComponent(responseId), {
+    method: "GET",
+    headers: { "Authorization": "Bearer " + apiKey },
+    signal: AbortSignal.timeout(12000)
+  });
+  if (!response.ok) {
+    const details = (await response.text()).slice(0, 700);
+    throw new Error("OpenAI returned HTTP " + response.status + ": " + details);
+  }
+  const result = await response.json();
+  if (result.status === "queued" || result.status === "in_progress") return { status: "pending" };
+  if (result.status === "failed" || result.status === "cancelled" || result.status === "incomplete") {
+    return { status: "failed", error: String(result.error?.message || result.incomplete_details?.reason || ("Research job " + result.status)).slice(0, 900) };
+  }
+  if (result.status !== "completed") return { status: "pending" };
+  const textOutput = result.output_text || (result.output || []).flatMap((item: any) => item.content || []).find((item: any) => item.type === "output_text")?.text;
+  if (!textOutput) return { status: "failed", error: "OpenAI completed the research job but returned no report text." };
+  try {
     const parsed = JSON.parse(textOutput) as VehicleIntelligence;
     parsed.researchedAt = new Date().toISOString();
-    if (!Array.isArray(parsed.commonFaults) || !Array.isArray(parsed.sources)) throw new Error("OpenAI report did not contain the required research sections.");
-    return enforceLimits(parsed);
+    if (!Array.isArray(parsed.commonFaults) || !Array.isArray(parsed.sources)) throw new Error("Required research sections are missing.");
+    return { status: "complete", intelligence: enforceLimits(parsed) };
   } catch (error) {
-    console.error("CoverWise intelligence generation failed", error);
-    throw error instanceof Error ? error : new Error("Unknown OpenAI research error.");
+    return { status: "failed", error: error instanceof Error ? error.message : "Could not read the completed research report." };
   }
 }
