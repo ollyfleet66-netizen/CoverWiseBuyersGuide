@@ -13,6 +13,8 @@ export type VehicleIntelligence = {
     specialistCheck: string;
     consequence: string;
   }[];
+  valuation: { currency: string; low: number | null; fair: number | null; high: number | null; askingPrice: number | null; assessment: string; sampleSize: number; mileageAdjusted: boolean; comparables: { title: string; price: number; mileage: number | null; year: string; url: string }[] };
+  motAnalysis: { summary: string; timeline: { date: string; result: string; mileage: number | null; defects: string[]; advisories: string[] }[]; mileageTrend: string; recurringPatterns: string[]; possibleOutstandingItems: string[]; dataLimitations: string[] };
   sellerQuestions: string[];
   inspectionItems: {
     area: string;
@@ -45,6 +47,22 @@ const schema = {
         required: ["title", "relevance", "evidence", "symptoms", "practicalCheck", "specialistCheck", "consequence"]
       }
     },
+    valuation: { type: "object", additionalProperties: false, properties: {
+      currency: { type: "string" }, low: { type: ["number", "null"] }, fair: { type: ["number", "null"] }, high: { type: ["number", "null"] },
+      askingPrice: { type: ["number", "null"] }, assessment: { type: "string" }, sampleSize: { type: "integer" }, mileageAdjusted: { type: "boolean" },
+      comparables: { type: "array", items: { type: "object", additionalProperties: false, properties: {
+        title: { type: "string" }, price: { type: "number" }, mileage: { type: ["number", "null"] }, year: { type: "string" }, url: { type: "string" }
+      }, required: ["title", "price", "mileage", "year", "url"] } }
+    }, required: ["currency", "low", "fair", "high", "askingPrice", "assessment", "sampleSize", "mileageAdjusted", "comparables"] },
+    motAnalysis: { type: "object", additionalProperties: false, properties: {
+      summary: { type: "string" },
+      timeline: { type: "array", items: { type: "object", additionalProperties: false, properties: {
+        date: { type: "string" }, result: { type: "string" }, mileage: { type: ["number", "null"] },
+        defects: { type: "array", items: { type: "string" } }, advisories: { type: "array", items: { type: "string" } }
+      }, required: ["date", "result", "mileage", "defects", "advisories"] } },
+      mileageTrend: { type: "string" }, recurringPatterns: { type: "array", items: { type: "string" } },
+      possibleOutstandingItems: { type: "array", items: { type: "string" } }, dataLimitations: { type: "array", items: { type: "string" } }
+    }, required: ["summary", "timeline", "mileageTrend", "recurringPatterns", "possibleOutstandingItems", "dataLimitations"] },
     sellerQuestions: { type: "array", items: { type: "string" } },
     inspectionItems: {
       type: "array",
@@ -67,7 +85,7 @@ const schema = {
       }
     }
   },
-  required: ["status", "researchedAt", "vehicleMatch", "overview", "goodPoints", "commonFaults", "sellerQuestions", "inspectionItems", "limitations", "sources"]
+  required: ["status", "researchedAt", "vehicleMatch", "overview", "goodPoints", "commonFaults", "valuation", "motAnalysis", "sellerQuestions", "inspectionItems", "limitations", "sources"]
 } as const;
 
 function words(value: string) { return value.trim().split(/\s+/).filter(Boolean).length; }
@@ -83,6 +101,11 @@ function enforceLimits(data: VehicleIntelligence): VehicleIntelligence {
     specialistCheck: f.specialistCheck.split(/\s+/).slice(0, 20).join(" "),
     consequence: f.consequence.split(/\s+/).slice(0, 15).join(" ")
   }));
+  data.valuation.comparables = data.valuation.comparables.filter(c => c.url.startsWith("https://") || c.url.startsWith("http://")).slice(0, 8);
+  data.motAnalysis.timeline = data.motAnalysis.timeline.slice(0, 20);
+  data.motAnalysis.recurringPatterns = data.motAnalysis.recurringPatterns.slice(0, 8);
+  data.motAnalysis.possibleOutstandingItems = data.motAnalysis.possibleOutstandingItems.slice(0, 8);
+  data.motAnalysis.dataLimitations = data.motAnalysis.dataLimitations.slice(0, 5);
   data.sellerQuestions = data.sellerQuestions.slice(0, 10).map(x => x.split(/\s+/).slice(0, 20).join(" "));
   data.inspectionItems = data.inspectionItems.slice(0, 25).map(x => ({
     ...x, area: x.area.split(/\s+/).slice(0, 5).join(" "),
@@ -125,7 +148,7 @@ The customer report has fixed limits: overview <=60 words; max 5 good points <=2
       },
       {
         role: "user",
-        content: "Research a standardised CoverWise buying guide for this exact UK vehicle. Vehicle identity from registration data: " + JSON.stringify({ make, model, year, fuel, engine, transmission, colour: vehicle.colour, bodyType: vehicle.bodyType, registration: vehicle.registration }) + ". First verify exact generation and configuration. Research recurring faults and strengths only where applicable to this exact version. Explain practical buyer checks, specialist checks, seller questions and a concise tailored inspection list. If key specification is missing, explicitly limit claims rather than guessing."
+        content: "Create the CoverWise report for this exact UK vehicle. Vehicle identity: " + JSON.stringify({ make, model, year, fuel, engine, transmission, colour: vehicle.colour, bodyType: vehicle.bodyType, registration: vehicle.registration, askingPrice: vehicle.price, recordedMileage: vehicle.mileage }) + ". Raw vehicle-provider data, including any available MOT tests, advisories, failures and odometer readings: " + JSON.stringify(vehicle.sourceData || {}).slice(0, 50000) + ". First verify exact generation and configuration. Research model-specific faults and strengths. Analyse every MOT event and mileage reading present in the supplied data. Build a dated MOT timeline, identify recurring advisories/defects and mileage inconsistencies, and list possible outstanding items only when later records do not show resolution; an advisory alone is not proof it remains unresolved. Never invent missing tests or mileage. Use the supplied asking price and conduct live web research for comparable UK listings matching exact derivative, generation, year, engine, transmission, drivetrain and as-close-as-possible mileage. Return low, fair midpoint and high asking-price benchmarks only if you find enough genuine comparable listings; otherwise use null benchmarks and explain limitations. Include up to 8 comparables with real listing URLs, asking prices, years and mileages. Do not treat asking prices as completed sale prices. Adjust interpretation for mileage and condition where evidence allows. Generate seller questions and inspection points tailored to both model risks and actual MOT/mileage findings. If data is missing, say so rather than guessing."
       }
     ]
   };
