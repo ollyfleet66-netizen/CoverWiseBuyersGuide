@@ -4,6 +4,7 @@ export type VehicleIntelligence = {
   vehicleMatch: string;
   overview: string;
   goodPoints: string[];
+  vehicleSpecificIssues: { title: string; detail: string; source: string; date: string }[];
   commonFaults: {
     title: string;
     relevance: string;
@@ -34,6 +35,7 @@ const schema = {
     vehicleMatch: { type: "string" },
     overview: { type: "string" },
     goodPoints: { type: "array", items: { type: "string" } },
+    vehicleSpecificIssues: { type: "array", items: { type: "object", additionalProperties: false, properties: { title: { type: "string" }, detail: { type: "string" }, source: { type: "string" }, date: { type: "string" } }, required: ["title", "detail", "source", "date"] } },
     commonFaults: {
       type: "array",
       items: {
@@ -85,14 +87,14 @@ const schema = {
       }
     }
   },
-  required: ["status", "researchedAt", "vehicleMatch", "overview", "goodPoints", "commonFaults", "valuation", "motAnalysis", "sellerQuestions", "inspectionItems", "limitations", "sources"]
+  required: ["status", "researchedAt", "vehicleMatch", "overview", "goodPoints", "commonFaults", "vehicleSpecificIssues", "valuation", "motAnalysis", "sellerQuestions", "inspectionItems", "limitations", "sources"]
 } as const;
 
 function words(value: string) { return value.trim().split(/\s+/).filter(Boolean).length; }
 function enforceLimits(data: VehicleIntelligence): VehicleIntelligence {
   data.overview = data.overview.split(/\s+/).slice(0, 60).join(" ");
   data.goodPoints = data.goodPoints.slice(0, 5).map(x => x.split(/\s+/).slice(0, 20).join(" "));
-  data.commonFaults = data.commonFaults.filter(f => f.evidence !== "unverified").slice(0, 8).map(f => ({
+  data.commonFaults = data.commonFaults.filter(f => f.evidence !== "unverified").slice(0, 5).map(f => ({
     ...f,
     title: f.title.split(/\s+/).slice(0, 8).join(" "),
     relevance: f.relevance.split(/\s+/).slice(0, 20).join(" "),
@@ -101,6 +103,7 @@ function enforceLimits(data: VehicleIntelligence): VehicleIntelligence {
     specialistCheck: f.specialistCheck.split(/\s+/).slice(0, 20).join(" "),
     consequence: f.consequence.split(/\s+/).slice(0, 15).join(" ")
   }));
+  data.vehicleSpecificIssues = (data.vehicleSpecificIssues || []).slice(0, 5);
   data.valuation.comparables = data.valuation.comparables.filter(c => c.url.startsWith("https://") || c.url.startsWith("http://")).slice(0, 8);
   data.motAnalysis.timeline = data.motAnalysis.timeline.slice(0, 20);
   data.motAnalysis.recurringPatterns = data.motAnalysis.recurringPatterns.slice(0, 8);
@@ -144,7 +147,7 @@ Evidence labels must mean: technical = an authoritative manufacturer/technical d
 
 For each included issue, relevance must state the evidence scope and why it applies (or is only cautiously relevant) to the supplied vehicle. Symptoms must describe observable signs, not assert that they are present. Practical checks must be safe and realistically possible for a buyer; reserve diagnostic work for a specialist. Keep potential consequences proportionate and do not invent repair costs. Sources must be actual URLs opened/used to support the research; do not include search-result guesses or sources that do not support the claims.
 
-The customer report has fixed limits: overview <=60 words; max 5 good points <=20 words each; max 8 common faults; for each fault relevance <=20 words, symptoms <=25, practicalCheck <=25, specialistCheck <=20, consequence <=15; max 10 seller questions <=20 words; max 25 inspection items with check <=22 words and <=5 result options. Do not pad empty sections. Return fewer findings if evidence is weak. Every common fault evidence must be technical, repeated, anecdotal or unverified; omit unverified faults from commonFaults. Good points must be defensible and specific. Practical checks must be safe and realistically possible for a buyer; clearly reserve diagnostic work for a specialist. Sources must be actual URLs used in research.`
+The customer report has fixed limits: overview <=60 words; max 5 good points <=20 words each; aim for 3–5 genuinely evidenced model-specific issues, but return fewer if evidence is insufficient; separate these from max 5 vehicle-specific issues; for each fault relevance <=20 words, symptoms <=25, practicalCheck <=25, specialistCheck <=20, consequence <=15; max 10 seller questions <=20 words; max 25 inspection items with check <=22 words and <=5 result options. Do not pad empty sections. Return fewer findings if evidence is weak. VEHICLE-SPECIFIC ISSUES: Populate vehicleSpecificIssues only from the supplied individual vehicle MOT/lookup records or other direct evidence about this registration. Include up to 5 concrete issues flagged on this specific car, with the actual MOT date/source and the issue. Do not infer that an advisory remains unresolved if later MOT history does not support that. If no individual-car issues are evidenced, return an empty array. Keep model-level commonFaults separate. Aim for 3–5 model-specific faults only where credible evidence supports them; never force a minimum. Every common fault evidence must be technical, repeated, anecdotal or unverified; omit unverified faults from commonFaults. Good points must be defensible and specific. Practical checks must be safe and realistically possible for a buyer; clearly reserve diagnostic work for a specialist. Sources must be actual URLs used in research.`
       },
       {
         role: "user",
