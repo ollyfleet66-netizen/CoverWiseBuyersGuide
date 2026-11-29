@@ -119,7 +119,7 @@ function enforceLimits(data: VehicleIntelligence): VehicleIntelligence {
 
 export async function generateVehicleIntelligence(vehicle: Record<string, unknown>): Promise<VehicleIntelligence | null> {
   const apiKey = process.env.OPENAI_API_KEY;
-  if (!apiKey) return null;
+  if (!apiKey) throw new Error("OPENAI_API_KEY is missing from the deployed Vercel environment.");
   const make = String(vehicle.make || "");
   const model = String(vehicle.model || "");
   const year = String(vehicle.year || "");
@@ -160,18 +160,19 @@ The customer report has fixed limits: overview <=60 words; max 5 good points <=2
       signal: AbortSignal.timeout(55000)
     });
     if (!response.ok) {
-      console.error("CoverWise intelligence API error", response.status, (await response.text()).slice(0, 1000));
-      return null;
+      const details = (await response.text()).slice(0, 700);
+      console.error("CoverWise intelligence API error", response.status, details);
+      throw new Error("OpenAI returned HTTP " + response.status + ": " + details);
     }
     const result = await response.json();
     const textOutput = (result.output || []).flatMap((item: any) => item.content || []).find((item: any) => item.type === "output_text")?.text;
-    if (!textOutput) return null;
+    if (!textOutput) throw new Error("OpenAI returned no report text. Response status: " + String(result.status || "unknown") + ".");
     const parsed = JSON.parse(textOutput) as VehicleIntelligence;
     parsed.researchedAt = new Date().toISOString();
-    if (!Array.isArray(parsed.commonFaults) || !Array.isArray(parsed.sources)) return null;
+    if (!Array.isArray(parsed.commonFaults) || !Array.isArray(parsed.sources)) throw new Error("OpenAI report did not contain the required research sections.");
     return enforceLimits(parsed);
   } catch (error) {
     console.error("CoverWise intelligence generation failed", error);
-    return null;
+    throw error instanceof Error ? error : new Error("Unknown OpenAI research error.");
   }
 }
