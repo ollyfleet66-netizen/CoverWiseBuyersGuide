@@ -124,7 +124,7 @@ export async function generateVehicleIntelligence(vehicle: Record<string, unknow
       method: "POST",
       headers: { "Authorization": "Bearer " + apiKey, "Content-Type": "application/json" },
       body: JSON.stringify(body),
-      signal: AbortSignal.timeout(110000)
+      signal: AbortSignal.timeout(55000)
     });
     if (!response.ok) {
       console.error("CoverWise intelligence API error", response.status, (await response.text()).slice(0, 1000));
