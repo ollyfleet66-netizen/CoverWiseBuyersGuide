@@ -1,8 +1,50 @@
 "use client";
 import { useState } from "react";
-import { ArrowRight, ShieldCheck, ClipboardCheck, Link2, FileDown, CheckCircle2 } from "lucide-react";
+import { ArrowRight, ShieldCheck, ClipboardCheck, CheckCircle2, Search } from "lucide-react";
+
 export default function Home() {
-  const [key,setKey]=useState(""); const [registration,setRegistration]=useState(""); const [make,setMake]=useState(""); const [model,setModel]=useState(""); const [year,setYear]=useState(""); const [mileage,setMileage]=useState(""); const [price,setPrice]=useState(""); const [busy,setBusy]=useState(false); const [url,setUrl]=useState(""); const [error,setError]=useState("");
-  async function createGuide(e:React.FormEvent){e.preventDefault();setBusy(true);setError("");setUrl("");try{const r=await fetch("/api/guides",{method:"POST",headers:{"content-type":"application/json","x-guide-admin-key":key},body:JSON.stringify({vehicle:{registration,make,model,year,mileage,price}})});const d=await r.json();if(!r.ok)throw new Error(d.error||"Could not create guide");setUrl(d.url)}catch(err){setError(err instanceof Error?err.message:"Something went wrong")}finally{setBusy(false)}}
-  return <main className="min-h-screen"><header className="topbar"><a className="brand" href="/"><span className="brand-mark">C</span><span>coverwise<span className="brand-dot">.</span></span></a><span className="top-note"><ShieldCheck size={15}/> Smarter car buying</span></header><section className="hero"><div className="hero-copy"><div className="eyebrow"><span/> THE USED CAR BUYER'S COMPANION</div><h1>Buy with<br/><em>confidence.</em></h1><p className="hero-lead">A clearer picture of the car you're about to buy. Work through a structured inspection, record what you find and make a decision with confidence.</p><div className="hero-points"><span><CheckCircle2/> Guided vehicle checks</span><span><CheckCircle2/> Your own secure report</span><span><CheckCircle2/> Downloadable PDF</span></div></div><div className="hero-art"><div className="art-glow"/><div className="report-card"><div className="report-top"><span>YOUR VEHICLE REPORT</span><ShieldCheck/></div><div className="car-silhouette">🚘</div><div className="report-line wide"/><div className="report-line"/><div className="report-stats"><div><b>08</b><small>CHECK AREAS</small></div><div><b>01</b><small>PERSONAL LINK</small></div><div><b>PDF</b><small>YOUR REPORT</small></div></div><div className="report-progress"><span/></div><small className="progress-label">YOUR INSPECTION, YOUR RECORD</small></div><div className="floating-check"><ClipboardCheck/><span><b>Stay in control</b><small>Every detail in one place</small></span></div></div></section><section className="create-wrap"><div className="create-intro"><div className="eyebrow">GET STARTED</div><h2>Create a buyer's guide</h2><p>Generate a private link for a customer or vehicle inspection. No customer account required.</p><div className="steps"><div><b>01</b><span>Enter vehicle details</span></div><div><b>02</b><span>Share the private link</span></div><div><b>03</b><span>Complete and export</span></div></div></div><form className="create-card" onSubmit={createGuide}><div className="form-heading"><div><h3>New vehicle guide</h3><p>Start with the details you know.</p></div><span className="lock-pill"><ShieldCheck size={14}/> PRIVATE</span></div><label>Admin key<input value={key} onChange={e=>setKey(e.target.value)} type="password" placeholder="Your GUIDE_ADMIN_KEY" required/></label><div className="field-grid"><label>Registration<input value={registration} onChange={e=>setRegistration(e.target.value.toUpperCase())} placeholder="AB12 CDE"/></label><label>Year<input value={year} onChange={e=>setYear(e.target.value)} placeholder="2021"/></label><label>Make<input value={make} onChange={e=>setMake(e.target.value)} placeholder="e.g. BMW"/></label><label>Model<input value={model} onChange={e=>setModel(e.target.value)} placeholder="e.g. 320d"/></label><label>Mileage<input value={mileage} onChange={e=>setMileage(e.target.value)} placeholder="e.g. 42,000 miles"/></label><label>Asking price<input value={price} onChange={e=>setPrice(e.target.value)} placeholder="e.g. £14,500"/></label></div>{error&&<p className="error">{error}</p>}{url&&<div className="success"><b>Your private guide is ready</b><p>Copy this link and send it to your customer.</p><div className="copy-row"><input readOnly value={url}/><button type="button" onClick={()=>navigator.clipboard.writeText(url)}>Copy link</button></div></div>}<button className="primary-btn" disabled={busy}>{busy?"Creating secure link…":"Create secure guide"}<ArrowRight size={17}/></button><p className="form-foot"><ShieldCheck size={13}/> Links are private, expire after 30 days and can be revoked by an administrator.</p></form></section><footer><a className="brand" href="/"><span className="brand-mark">C</span><span>coverwise<span className="brand-dot">.</span></span></a><span>Make your next car purchase a better-informed one.</span></footer></main>
+  const [key,setKey]=useState("");
+  const [registration,setRegistration]=useState("");
+  const [price,setPrice]=useState("");
+  const [busy,setBusy]=useState(false);
+  const [url,setUrl]=useState("");
+  const [error,setError]=useState("");
+  const [vehicle,setVehicle]=useState<Record<string,string>|null>(null);
+
+  async function createGuide(e:React.FormEvent){
+    e.preventDefault(); setBusy(true); setError(""); setUrl(""); setVehicle(null);
+    try {
+      const lookup=await fetch("/api/vehicle-lookup",{method:"POST",headers:{"content-type":"application/json","x-guide-admin-key":key},body:JSON.stringify({registration})});
+      const lookupData=await lookup.json();
+      if(!lookup.ok) throw new Error(lookupData.error||"Vehicle lookup failed");
+      const created=await fetch("/api/guides",{method:"POST",headers:{"content-type":"application/json","x-guide-admin-key":key},body:JSON.stringify({registration:lookupData.registration,price,vehicleData:lookupData.data})});
+      const result=await created.json();
+      if(!created.ok) throw new Error(result.error||"Could not create guide");
+      setVehicle(result.vehicle||{});
+      setUrl(result.url);
+    } catch(err) {
+      setError(err instanceof Error?err.message:"Something went wrong");
+    } finally { setBusy(false); }
+  }
+
+  return <main className="min-h-screen">
+    <header className="topbar"><a className="brand" href="/"><span className="brand-mark">C</span><span>coverwise<span className="brand-dot">.</span></span></a><span className="top-note"><ShieldCheck size={15}/> Smarter car buying</span></header>
+    <section className="hero">
+      <div className="hero-copy"><div className="eyebrow"><span/> THE USED CAR BUYER'S COMPANION</div><h1>Buy with<br/><em>confidence.</em></h1><p className="hero-lead">A clearer picture of the car you're about to buy. Get vehicle data automatically, understand the model's known issues and complete a focused inspection.</p><div className="hero-points"><span><CheckCircle2/> Registration-based vehicle lookup</span><span><CheckCircle2/> Vehicle-specific buying advice</span><span><CheckCircle2/> Downloadable inspection report</span></div></div>
+      <div className="hero-art"><div className="art-glow"/><div className="report-card"><div className="report-top"><span>YOUR VEHICLE REPORT</span><ShieldCheck/></div><div className="car-silhouette">🚘</div><div className="report-line wide"/><div className="report-line"/><div className="report-stats"><div><b>DATA</b><small>VEHICLE LOOKUP</small></div><div><b>MOT</b><small>HISTORY</small></div><div><b>PDF</b><small>YOUR REPORT</small></div></div><div className="report-progress"><span/></div><small className="progress-label">BUILT AROUND YOUR VEHICLE</small></div><div className="floating-check"><ClipboardCheck/><span><b>Know what to look for</b><small>Advice matched to the model</small></span></div></div>
+    </section>
+    <section className="create-wrap"><div className="create-intro"><div className="eyebrow">GET STARTED</div><h2>Create a vehicle report</h2><p>Enter a registration to retrieve the vehicle details and MOT history through your connected UK Vehicle Data account.</p><div className="steps"><div><b>01</b><span>Enter registration</span></div><div><b>02</b><span>Retrieve vehicle data</span></div><div><b>03</b><span>Create and share the report</span></div></div></div>
+      <form className="create-card" onSubmit={createGuide}><div className="form-heading"><div><h3>New vehicle report</h3><p>Vehicle details are looked up automatically.</p></div><span className="lock-pill"><ShieldCheck size={14}/> PRIVATE</span></div>
+        <label>Admin key<input value={key} onChange={e=>setKey(e.target.value)} type="password" placeholder="Your GUIDE_ADMIN_KEY" required/></label>
+        <label>Vehicle registration<input value={registration} onChange={e=>setRegistration(e.target.value.toUpperCase())} placeholder="e.g. M24 BKL" required maxLength={8}/></label>
+        <label>Asking price (optional)<input value={price} onChange={e=>setPrice(e.target.value)} placeholder="e.g. £14,500"/></label>
+        {error&&<p className="error">{error}</p>}
+        {vehicle&&<div className="success"><b>Vehicle lookup successful</b><p>{[vehicle.make,vehicle.model,vehicle.year].filter(Boolean).join(" · ")||"Vehicle data retrieved"}{vehicle.fuel?" · "+vehicle.fuel:""}</p></div>}
+        {url&&<div className="success"><b>Your private report is ready</b><p>Copy this link and send it to your customer.</p><div className="copy-row"><input readOnly value={url}/><button type="button" onClick={()=>navigator.clipboard.writeText(url)}>Copy link</button></div></div>}
+        <button className="primary-btn" disabled={busy||!registration.trim()||!key.trim()}>{busy?<><Search size={17}/> Looking up vehicle and creating report…</>:<>Look up vehicle & create report <ArrowRight size={17}/></>}</button>
+        <p className="form-foot"><ShieldCheck size={13}/> Your API key is used on the server and is never sent to the customer's browser.</p>
+      </form>
+    </section>
+    <footer><a className="brand" href="/"><span className="brand-mark">C</span><span>coverwise<span className="brand-dot">.</span></span></a><span>Make your next car purchase a better-informed one.</span></footer>
+  </main>;
 }
