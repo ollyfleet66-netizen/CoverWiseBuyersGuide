@@ -35,11 +35,11 @@ export async function POST(req: NextRequest) {
     if (!response.ok || !payload) return NextResponse.json({ error: "The vehicle data provider could not complete the lookup. Please try again." }, { status: 502 });
     const status = payload?.Response?.StatusCode;
     const lookupStatus = payload?.Response?.StatusInformation?.Lookup?.StatusCode;
-    if (status && status !== "Success") {
+    if (status !== undefined && status !== null && ![0, "0", "Success", "success", "SuccessWithDataIntegrityWarning"].includes(status)) {
       const message = payload?.Response?.StatusMessage || "Vehicle lookup was unsuccessful.";
       return NextResponse.json({ error: message, providerCode: status }, { status: status === "ItemNotFound" || status === "KeyInvalid" ? 404 : 502 });
     }
-    if (lookupStatus && !["Success", "SuccessWithDataIntegrityWarning"].includes(lookupStatus)) {
+    if (lookupStatus !== undefined && lookupStatus !== null && ![0, "0", "Success", "success", "SuccessWithDataIntegrityWarning"].includes(lookupStatus)) {
       return NextResponse.json({ error: payload?.Response?.StatusInformation?.Lookup?.StatusMessage || "No vehicle data was returned.", providerCode: lookupStatus }, { status: 404 });
     }
     return NextResponse.json({ registration, data: clean(payload) });
