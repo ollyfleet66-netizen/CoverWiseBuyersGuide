@@ -13,10 +13,13 @@ export async function POST(_req:NextRequest,{params}:{params:Promise<{token:stri
   if(!g)return NextResponse.json({error:"This guide link is invalid or has expired."},{status:404});
   const vehicle=(g.vehicle && typeof g.vehicle==="object" ? g.vehicle : {}) as Record<string,unknown>;
   if(vehicle.intelligenceStatus==="complete") return NextResponse.json({status:"complete"});
-  const intelligence=await generateVehicleIntelligence(vehicle);
-  if(!intelligence) {
-    await prisma.guide.update({where:{id:g.id},data:{vehicle:{...vehicle,intelligenceStatus:"failed"} as any}});
-    return NextResponse.json({error:"AI research could not be completed. Check the server logs for the OpenAI error, then retry."},{status:502});
+  let intelligence;
+  try {
+    intelligence=await generateVehicleIntelligence(vehicle);
+  } catch (error) {
+    const detail=(error instanceof Error ? error.message : "Unknown research error").slice(0,900);
+    await prisma.guide.update({where:{id:g.id},data:{vehicle:{...vehicle,intelligenceStatus:"failed",intelligenceError:detail} as any}});
+    return NextResponse.json({error:detail},{status:502});
   }
   const updated={...vehicle,intelligence,intelligenceStatus:"complete"};
   await prisma.guide.update({where:{id:g.id},data:{vehicle:updated as any}});
