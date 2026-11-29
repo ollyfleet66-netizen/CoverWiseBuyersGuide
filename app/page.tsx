@@ -9,7 +9,7 @@ export default function Home() {
   const [busy,setBusy]=useState(false);
   const [url,setUrl]=useState("");
   const [error,setError]=useState("");
-  const [vehicle,setVehicle]=useState<Record<string,string>|null>(null);
+  const [vehicle,setVehicle]=useState<Record<string,any>|null>(null);
 
   async function createGuide(e:React.FormEvent){
     e.preventDefault(); setBusy(true); setError(""); setUrl(""); setVehicle(null);
