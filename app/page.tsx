@@ -22,6 +22,8 @@ export default function Home() {
       if(!created.ok) throw new Error(result.error||"Could not create guide");
       setVehicle(result.vehicle||{});
       setUrl(result.url);
+      // Start intelligence generation separately so the customer gets the report link immediately.
+      fetch("/api/guides/" + result.token, { method: "POST" }).catch(() => {});
     } catch(err) {
       setError(err instanceof Error?err.message:"Something went wrong");
     } finally { setBusy(false); }
