@@ -3,7 +3,6 @@ import { prisma } from "@/lib/prisma";
 import { hashToken, newAccessToken } from "@/lib/guide";
 import { z } from "zod";
 import { Prisma } from "@prisma/client";
-import { generateVehicleIntelligence } from "@/lib/intelligence";
 export const runtime = "nodejs";
 export const maxDuration = 60;
 
@@ -76,8 +75,7 @@ export async function POST(req: NextRequest) {
     price,
     sourceData: vehicleData
   };
-  const intelligence = await generateVehicleIntelligence(vehicle);
-  const completeVehicle = { ...vehicle, intelligence, intelligenceStatus: intelligence ? "complete" : "pending" };
+  const completeVehicle = { ...vehicle, intelligence: null, intelligenceStatus: "pending" };
   const token = newAccessToken();
   await prisma.guide.create({
     data: {
@@ -87,5 +85,5 @@ export async function POST(req: NextRequest) {
     }
   });
   const base = process.env.NEXT_PUBLIC_APP_URL || req.nextUrl.origin;
-  return NextResponse.json({ url: base.replace(/\/$/, "") + "/guide/" + token, vehicle });
+  return NextResponse.json({ url: base.replace(/\/$/, "") + "/guide/" + token, vehicle: completeVehicle, token });
 }
