@@ -1,8 +1,8 @@
 "use client";
-import {useEffect,useMemo,useState} from "react";
+import {useEffect,useState} from "react";
 import {useParams} from "next/navigation";
-import {ArrowLeft,ArrowRight,Check,CheckCircle2,ChevronLeft,ChevronRight,Download,Save,ShieldCheck,AlertTriangle,XCircle} from "lucide-react";
-import {sections} from "@/lib/guide";
+import {Check,CheckCircle2,ChevronLeft,ChevronRight,Download,Save,ShieldCheck} from "lucide-react";
+import {sections} from "@/lib/sections";
 type Answer={status:"pass"|"attention"|"fail"|"na";note:string};
 type Answers=Record<string,Answer>;
 export default function GuidePage(){const {token}=useParams<{token:string}>();const [vehicle,setVehicle]=useState<Record<string,string>>({});const [answers,setAnswers]=useState<Answers>({});const [index,setIndex]=useState(0);const [loading,setLoading]=useState(true);const [error,setError]=useState("");const [saved,setSaved]=useState(false);const [saving,setSaving]=useState(false);
