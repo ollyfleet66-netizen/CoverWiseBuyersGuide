@@ -70,27 +70,27 @@ const schema = {
   required: ["status", "researchedAt", "vehicleMatch", "overview", "goodPoints", "commonFaults", "sellerQuestions", "inspectionItems", "limitations", "sources"]
 } as const;
 
-function words(value: string) { return value.trim().split(/\\s+/).filter(Boolean).length; }
+function words(value: string) { return value.trim().split(/\s+/).filter(Boolean).length; }
 function enforceLimits(data: VehicleIntelligence): VehicleIntelligence {
-  data.overview = data.overview.split(/\\s+/).slice(0, 60).join(" ");
-  data.goodPoints = data.goodPoints.slice(0, 5).map(x => x.split(/\\s+/).slice(0, 20).join(" "));
+  data.overview = data.overview.split(/\s+/).slice(0, 60).join(" ");
+  data.goodPoints = data.goodPoints.slice(0, 5).map(x => x.split(/\s+/).slice(0, 20).join(" "));
   data.commonFaults = data.commonFaults.filter(f => f.evidence !== "unverified").slice(0, 8).map(f => ({
     ...f,
-    title: f.title.split(/\\s+/).slice(0, 8).join(" "),
-    relevance: f.relevance.split(/\\s+/).slice(0, 20).join(" "),
-    symptoms: f.symptoms.split(/\\s+/).slice(0, 25).join(" "),
-    practicalCheck: f.practicalCheck.split(/\\s+/).slice(0, 25).join(" "),
-    specialistCheck: f.specialistCheck.split(/\\s+/).slice(0, 20).join(" "),
-    consequence: f.consequence.split(/\\s+/).slice(0, 15).join(" ")
+    title: f.title.split(/\s+/).slice(0, 8).join(" "),
+    relevance: f.relevance.split(/\s+/).slice(0, 20).join(" "),
+    symptoms: f.symptoms.split(/\s+/).slice(0, 25).join(" "),
+    practicalCheck: f.practicalCheck.split(/\s+/).slice(0, 25).join(" "),
+    specialistCheck: f.specialistCheck.split(/\s+/).slice(0, 20).join(" "),
+    consequence: f.consequence.split(/\s+/).slice(0, 15).join(" ")
   }));
-  data.sellerQuestions = data.sellerQuestions.slice(0, 10).map(x => x.split(/\\s+/).slice(0, 20).join(" "));
+  data.sellerQuestions = data.sellerQuestions.slice(0, 10).map(x => x.split(/\s+/).slice(0, 20).join(" "));
   data.inspectionItems = data.inspectionItems.slice(0, 25).map(x => ({
-    ...x, area: x.area.split(/\\s+/).slice(0, 5).join(" "),
-    check: x.check.split(/\\s+/).slice(0, 22).join(" "),
-    resultOptions: x.resultOptions.slice(0, 5).map(o => o.split(/\\s+/).slice(0, 5).join(" "))
+    ...x, area: x.area.split(/\s+/).slice(0, 5).join(" "),
+    check: x.check.split(/\s+/).slice(0, 22).join(" "),
+    resultOptions: x.resultOptions.slice(0, 5).map(o => o.split(/\s+/).slice(0, 5).join(" "))
   }));
   data.limitations = data.limitations.slice(0, 5);
-  data.sources = data.sources.filter(s => /^https?:\\/\\//i.test(s.url)).slice(0, 12);
+  data.sources = data.sources.filter(s => s.url.startsWith("https://") || s.url.startsWith("http://")).slice(0, 12);
   return data;
 }
 
