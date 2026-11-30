@@ -77,7 +77,17 @@ export async function POST(req: NextRequest) {
     price: askingPrice,
     sourceData: vehicleData
   };
-  const completeVehicle = { ...vehicle, intelligence: null, intelligenceStatus: "pending" };
+  const vdiCheck = await prisma.vdiCheck.findFirst({
+    where: { registration: vehicle.registration },
+    orderBy: { createdAt: "desc" }
+  });
+  const completeVehicle = {
+    ...vehicle,
+    vdiFullCheck: vdiCheck?.response ?? null,
+    vdiFullCheckDate: vdiCheck?.createdAt ?? null,
+    intelligence: null,
+    intelligenceStatus: "pending"
+  };
   const token = newAccessToken();
   await prisma.guide.create({
     data: {
