@@ -171,6 +171,24 @@ export default function GuidePage() {
             {spec.map(([label,value])=><div key={String(label)}><small style={{color:"#718080",fontSize:10,textTransform:"uppercase"}}>{label}</small><div style={{fontWeight:700,fontSize:13,marginTop:4}}>{String(value)}</div></div>)}
           </div>
         </section>
+        {vehicle.vdiFullCheck?.DataItems && <section className="check-item" style={{marginTop:18,borderLeft:"5px solid #176b50"}}>
+          <div className="guide-kicker">PAID VDG FULL VEHICLE HISTORY CHECK</div>
+          <h2 style={{fontFamily:"Georgia",fontSize:23,marginTop:6}}>Vehicle history results</h2>
+          <p style={{fontSize:11,color:"#718080",marginBottom:14}}>Successful VDG response · {vehicle.vdiFullCheckDate ? new Date(vehicle.vdiFullCheckDate).toLocaleDateString("en-GB") : "Date unavailable"}</p>
+          <div style={{display:"grid",gridTemplateColumns:"repeat(auto-fit,minmax(145px,1fr))",gap:10}}>
+            {[
+              ["Outstanding finance",Number(vehicle.vdiFullCheck.DataItems.FinanceRecordCount||0)===0?"No records found":String(vehicle.vdiFullCheck.DataItems.FinanceRecordCount)+" records"],
+              ["Insurance write-offs",Number(vehicle.vdiFullCheck.DataItems.WriteOffRecordCount||0)===0?"No records found":String(vehicle.vdiFullCheck.DataItems.WriteOffRecordCount)+" records"],
+              ["Stolen status",vehicle.vdiFullCheck.DataItems.Stolen===false?"Not recorded as stolen":vehicle.vdiFullCheck.DataItems.Stolen===true?"Stolen marker returned":"Not confirmed"],
+              ["Mileage anomalies",vehicle.vdiFullCheck.DataItems.MileageAnomalyDetected===false?"None detected":vehicle.vdiFullCheck.DataItems.MileageAnomalyDetected===true?"Anomaly flagged":"Not confirmed"],
+              ["Import status",vehicle.vdiFullCheck.DataItems.Imported===false?"Not imported":vehicle.vdiFullCheck.DataItems.Imported===true?"Imported":"Not confirmed"],
+              ["Scrapped status",vehicle.vdiFullCheck.DataItems.Scrapped===false?"Not scrapped":vehicle.vdiFullCheck.DataItems.Scrapped===true?"Scrapped":"Not confirmed"],
+              ["Previous keepers",String(vehicle.vdiFullCheck.DataItems.PreviousKeeperCount ?? "Not supplied")],
+              ["Latest recorded mileage",Number(vehicle.vdiFullCheck.DataItems.MileageRecordList?.[0]?.Mileage||0).toLocaleString("en-GB")+" miles"]
+            ].map(([label,value])=><div key={label} style={{background:"#f5f8f6",borderRadius:10,padding:11}}><small style={{color:"#718080",fontSize:10,textTransform:"uppercase"}}>{label}</small><div style={{fontWeight:800,fontSize:14,marginTop:5}}>{value}</div></div>)}
+          </div>
+          <p style={{fontSize:11,color:"#718080",marginTop:12}}>These are database results supplied by VDG. A clean database result does not guarantee the vehicle is free from undisclosed history or physical defects.</p>
+        </section>}
         {intelligence ? <>
           <div className="guide-kicker" style={{marginTop:30}}>MODEL-SPECIFIC RESEARCH · {intelligence.status.toUpperCase()}</div>
           <section className="check-item" style={{marginTop:12}}>
