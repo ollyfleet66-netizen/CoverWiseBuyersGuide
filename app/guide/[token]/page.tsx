@@ -63,7 +63,6 @@ export default function GuidePage() {
   const [saving, setSaving] = useState(false);
   const [researchBusy, setResearchBusy] = useState(false);
   const [researchError, setResearchError] = useState("");
-  const [selectedDamagePanel, setSelectedDamagePanel] = useState("bonnet");
 
   useEffect(() => {
     fetch("/api/guides/" + token).then(async r => {
@@ -200,46 +199,66 @@ export default function GuidePage() {
           </div>
           <p style={{fontSize:11,color:"#718080",marginTop:12}}>These are database results supplied by VDG. A clean database result does not guarantee the vehicle is free from undisclosed history or physical defects.</p>
         </section>}
-        <section className="check-item damage-report-card" id="report-damage">
-          <div className="guide-kicker">VEHICLE CONDITION MAP</div>
-          <h2 style={{fontFamily:"Georgia",fontSize:23,marginTop:6}}>Recorded damage and condition</h2>
-          <p className="damage-intro">This diagram only highlights areas when the supplied vehicle records identify the affected location. A clean-looking diagram is not proof that the vehicle has never been damaged.</p>
-          <div className="damage-map-layout">
-            <div className="damage-car-outline">
-              <svg viewBox="0 0 260 440" role="img" aria-label="Top-down vehicle body panel diagram">
-                <path d="M78 24 Q130 4 182 24 L201 76 L214 135 L214 305 L201 365 L182 416 Q130 436 78 416 L59 365 L46 305 L46 135 L59 76Z" fill="#eef2ef" stroke="#82948a" strokeWidth="3"/>
-                <path d="M78 55 Q130 38 182 55 L193 104 L67 104Z" fill="#dfe7e2" stroke="#9aa99f" strokeWidth="2"/>
-                <path d="M67 112 L193 112 L198 170 L62 170Z" fill="#e7ede9" stroke="#9aa99f" strokeWidth="2"/>
-                <path d="M62 178 L198 178 L198 258 L62 258Z" fill="#e7ede9" stroke="#9aa99f" strokeWidth="2"/>
-                <path d="M62 266 L198 266 L193 324 L67 324Z" fill="#e7ede9" stroke="#9aa99f" strokeWidth="2"/>
-                <path d="M78 332 L182 332 L193 385 Q130 403 67 385Z" fill="#dfe7e2" stroke="#9aa99f" strokeWidth="2"/>
-                <path d="M46 135 L62 135 L62 305 L46 305Z M198 135 L214 135 L214 305 L198 305Z" fill="#dce5df" stroke="#9aa99f" strokeWidth="2"/>
-                <path d="M83 119 L177 119 L184 163 L76 163Z M76 274 L184 274 L177 317 L83 317Z" fill="#cbd8d0" stroke="#9aa99f" strokeWidth="2"/>
-                <text x="130" y="222" textAnchor="middle" fill="#61766b" fontSize="11" fontWeight="700">ROOF</text>
-                <text x="130" y="92" textAnchor="middle" fill="#61766b" fontSize="9">BONNET</text>
-                <text x="130" y="360" textAnchor="middle" fill="#61766b" fontSize="9">BOOT</text>
-              </svg>
-            </div>
-            <div className="damage-map-status">
-              <span className="damage-status-unavailable">YOUR INSPECTION · SAVED WITH THIS REPORT</span>
-              <h3>Record the condition of each panel</h3>
-              <p>Select a panel, then record what you find. These are your inspection notes, not automated damage-history findings.</p>
-              <div className="damage-panel-picker">{[["bonnet","Bonnet"],["frontBumper","Front bumper"],["roof","Roof"],["windscreen","Windscreen"],["leftSide","Left side"],["rightSide","Right side"],["boot","Boot"],["rearBumper","Rear bumper"]].map(([id,label])=>{const a=answers["damage-"+id];const status=a?.status||"na";return <button type="button" key={id} className={`damage-panel-chip ${status} ${selectedDamagePanel===id?"selected":""}`} onClick={()=>setSelectedDamagePanel(id)}><span>{label}</span><small>{status==="pass"?"Good":status==="attention"?"Check":status==="fail"?"Damage":"Not checked"}</small></button>;})}</div>
-              <div className="damage-panel-editor">
-                <b>{({bonnet:"Bonnet",frontBumper:"Front bumper",roof:"Roof",windscreen:"Windscreen",leftSide:"Left side",rightSide:"Right side",boot:"Boot",rearBumper:"Rear bumper"} as Record<string,string>)[selectedDamagePanel]}</b>
-                <div className="damage-panel-actions">
-                  <button type="button" className={answers["damage-"+selectedDamagePanel]?.status==="pass"?"selected pass":""} onClick={()=>update("damage-"+selectedDamagePanel,{status:"pass"})}>Good</button>
-                  <button type="button" className={answers["damage-"+selectedDamagePanel]?.status==="attention"?"selected attention":""} onClick={()=>update("damage-"+selectedDamagePanel,{status:"attention"})}>Needs attention</button>
-                  <button type="button" className={answers["damage-"+selectedDamagePanel]?.status==="fail"?"selected fail":""} onClick={()=>update("damage-"+selectedDamagePanel,{status:"fail"})}>Damage found</button>
-                  <button type="button" className={answers["damage-"+selectedDamagePanel]?.status==="na"?"selected na":""} onClick={()=>update("damage-"+selectedDamagePanel,{status:"na"})}>Not checked</button>
-                </div>
-                <textarea className="damage-panel-note" aria-label="Panel inspection notes" placeholder="Add a note about this panel (optional)…" value={answers["damage-"+selectedDamagePanel]?.note||""} onChange={e=>update("damage-"+selectedDamagePanel,{note:e.target.value})}/>
+        {(() => {
+          const historySources = [
+            vehicle.damageHistory,
+            vehicle.sourceData?.damageRecords,
+            vehicle.sourceData?.accidentRecords,
+            vehicle.sourceData?.repairRecords,
+            vehicle.vdiFullCheck?.DataItems?.DamageRecordList,
+            vehicle.vdiFullCheck?.DataItems?.AccidentRecordList
+          ].filter(Array.isArray).flat();
+          const panelAliases: Record<string,string[]> = {
+            bonnet:["bonnet","hood"], frontBumper:["front bumper","front bumper cover"], rearBumper:["rear bumper","rear bumper cover"],
+            roof:["roof"], windscreen:["windscreen","windshield"], leftSide:["left side","left door","left wing","left quarter","driver side"],
+            rightSide:["right side","right door","right wing","right quarter","passenger side"], boot:["boot","tailgate","trunk"]
+          };
+          const recordedPanels = new Set<string>();
+          historySources.forEach((record:any) => {
+            if (!record || typeof record !== "object") return;
+            const description = [record.panel,record.area,record.component,record.part,record.location,record.description,record.damageType].filter(Boolean).join(" ").toLowerCase();
+            if (!description || !(record.date || record.recordedAt || record.eventDate || record.historyDate)) return;
+            Object.entries(panelAliases).forEach(([panel,aliases]) => {
+              if (aliases.some(alias => description.includes(alias))) recordedPanels.add(panel);
+            });
+          });
+          const panels = [
+            ["Bonnet","bonnet"],["Front bumper","frontBumper"],["Roof","roof"],["Windscreen","windscreen"],
+            ["Left side","leftSide"],["Right side","rightSide"],["Boot","boot"],["Rear bumper","rearBumper"]
+          ];
+          const hasHistory = recordedPanels.size > 0;
+          return <section className="check-item damage-report-card" id="report-damage">
+            <div className="guide-kicker">VEHICLE DAMAGE HISTORY</div>
+            <h2 style={{fontFamily:"Georgia",fontSize:23,marginTop:6}}>Previously recorded damage</h2>
+            <p className="damage-intro">Red panels indicate a past damage or repair record that specifically identifies that area. Unmarked panels mean no panel-specific record was supplied to CoverWise; they do not confirm the vehicle is damage-free.</p>
+            <div className="damage-map-layout">
+              <div className="damage-car-outline">
+                <svg viewBox="0 0 260 440" role="img" aria-label="Vehicle damage history map">
+                  <path d="M78 24 Q130 4 182 24 L201 76 L214 135 L214 305 L201 365 L182 416 Q130 436 78 416 L59 365 L46 305 L46 135 L59 76Z" fill="#eef2ef" stroke="#82948a" strokeWidth="3"/>
+                  <path d="M78 55 Q130 38 182 55 L193 104 L67 104Z" fill={recordedPanels.has("bonnet")?"#dc4545":"#dfe7e2"} stroke="#9aa99f" strokeWidth="2"/>
+                  <path d="M67 112 L193 112 L198 170 L62 170Z" fill={recordedPanels.has("windscreen")?"#dc4545":"#e7ede9"} stroke="#9aa99f" strokeWidth="2"/>
+                  <path d="M62 178 L198 178 L198 258 L62 258Z" fill={recordedPanels.has("roof")?"#dc4545":"#e7ede9"} stroke="#9aa99f" strokeWidth="2"/>
+                  <path d="M62 266 L198 266 L193 324 L67 324Z" fill={recordedPanels.has("boot")?"#dc4545":"#e7ede9"} stroke="#9aa99f" strokeWidth="2"/>
+                  <path d="M78 332 L182 332 L193 385 Q130 403 67 385Z" fill={recordedPanels.has("rearBumper")?"#dc4545":"#dfe7e2"} stroke="#9aa99f" strokeWidth="2"/>
+                  <path d="M46 135 L62 135 L62 305 L46 305Z" fill={recordedPanels.has("leftSide")?"#dc4545":"#dce5df"} stroke="#9aa99f" strokeWidth="2"/>
+                  <path d="M198 135 L214 135 L214 305 L198 305Z" fill={recordedPanels.has("rightSide")?"#dc4545":"#dce5df"} stroke="#9aa99f" strokeWidth="2"/>
+                  <path d="M83 119 L177 119 L184 163 L76 163Z M76 274 L184 274 L177 317 L83 317Z" fill="#cbd8d0" stroke="#9aa99f" strokeWidth="2"/>
+                  <path d="M46 24 L214 24 L214 55 L46 55Z" fill={recordedPanels.has("frontBumper")?"#dc4545":"#eef2ef"} stroke="#9aa99f" strokeWidth="2"/>
+                  <text x="130" y="222" textAnchor="middle" fill="#61766b" fontSize="11" fontWeight="700">ROOF</text>
+                  <text x="130" y="92" textAnchor="middle" fill="#61766b" fontSize="9">BONNET</text>
+                  <text x="130" y="360" textAnchor="middle" fill="#61766b" fontSize="9">BOOT</text>
+                </svg>
               </div>
-              <div className="damage-legend"><span><i className="damage-dot recorded"/> Damage found</span><span><i className="damage-dot unclear"/> Not checked</span><span><i className="damage-dot clear"/> Marked good by inspector</span></div>
-              <p className="damage-save-note">Panel assessments are stored with your report when autosave completes. The original vehicle-history data is not changed.</p>
+              <div className="damage-map-status">
+                <span className={hasHistory?"damage-status-recorded":"damage-status-unavailable"}>{hasHistory?"PAST DAMAGE RECORD FOUND":"NO PANEL-LEVEL HISTORY SUPPLIED"}</span>
+                <h3>{hasHistory?"Areas identified in supplied history":"No specific damaged panels identified"}</h3>
+                <p>{hasHistory?"The following areas are highlighted because a supplied historical record identifies them:":"CoverWise has not received dated historical damage or repair records identifying individual vehicle panels. The map remains neutral until reliable records are available."}</p>
+                {hasHistory && <ul className="damage-history-panel-list">{panels.filter(([,id])=>recordedPanels.has(id)).map(([label])=><li key={String(label)}>{label}</li>)}</ul>}
+                <div className="damage-legend"><span><i className="damage-dot recorded"/> Past damage recorded</span><span><i className="damage-dot unclear"/> No panel-specific record supplied</span></div>
+              </div>
             </div>
-          </div>
-        </section>
+          </section>;
+        })()}
         {intelligence ? <>
           <div className="guide-kicker" style={{marginTop:30}}>MODEL-SPECIFIC RESEARCH · {intelligence.status.toUpperCase()}</div>
           <section className="check-item" style={{marginTop:12}}>
