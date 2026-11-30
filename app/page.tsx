@@ -94,11 +94,11 @@ export default function Home() {
           {vdiSaveMessage && <p className="success">{vdiSaveMessage}</p>}
           <button type="button" className="primary-btn mt-2" disabled={vdiSaveBusy || !key.trim() || !registration.trim() || !vdiPaste.trim()} onClick={savePastedVdi}>{vdiSaveBusy ? "Saving existing result…" : "Save existing paid VDI result"}</button>
           <div className="border-t border-slate-200 mt-5 pt-5">
-          <b>Live VDI Full check</b>
-          <p className="text-sm text-slate-600">This runs the paid VDG VdiCheckFull package separately. Only run it when ready to use a check.</p>
+          <b>Full VDI check — temporarily paused</b>
+          <p className="text-sm text-slate-600">Paid checks are disabled while we finalise the report design and AI rules. Your provider cost is £2.85 per check; customer pricing will be configured later.</p>
           {vdiError && <p className="error">{vdiError}</p>}
           {vdiResult && <div className="success"><b>VDG response received</b><p>Provider: {String(vdiResult.providerStatus)} — {String(vdiResult.providerMessage)}</p><p>Returned VRM: {String(vdiResult.dataItems?.Vrm || "Not supplied")}</p><div className="mt-2 flex flex-wrap gap-2"><button type="button" onClick={() => navigator.clipboard.writeText(JSON.stringify(vdiResult.response,null,2))}>Copy full response</button><button type="button" className="primary-btn mt-2" disabled={vdiSaveBusy || !key.trim() || !registration.trim()} onClick={saveLiveVdi}>{vdiSaveBusy ? "Saving VDI result…" : "Save this VDI result directly"}</button></div><pre className="mt-3 max-h-72 overflow-auto whitespace-pre-wrap break-words text-xs">{JSON.stringify(vdiResult.response,null,2)}</pre></div>}
-          <button type="button" className="primary-btn mt-3" disabled={vdiBusy || !registration.trim() || !key.trim()} onClick={runFullVdiCheck}>{vdiBusy ? "Running paid VDI check…" : "Run VDI Full check (£2.35)"}</button>
+          <button type="button" className="primary-btn mt-3" disabled={true}>Full VDI checks paused during design</button>
           </div>
         </div>
         <p className="form-foot"><ShieldCheck size={13}/> Your API key is used on the server and is never sent to the customer's browser.</p>
