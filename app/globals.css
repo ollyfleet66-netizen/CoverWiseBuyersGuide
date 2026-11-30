@@ -59,3 +59,27 @@
  .guide-content{max-width:none;padding:0}
  .vehicle-hero{background:#142638!important;print-color-adjust:exact;-webkit-print-color-adjust:exact}
 }
+
+/* Vehicle photo and interactive inspection panel controls */
+.vehicle-hero-photo{display:block;width:100%;height:220px;object-fit:cover;border-radius:10px;background:#20384c}
+.damage-panel-picker{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin:16px 0}
+.damage-panel-chip{display:flex;justify-content:space-between;align-items:center;gap:8px;text-align:left;border:1px solid #dfe7e1;background:#fff;border-radius:9px;padding:10px 11px;color:#263b34;font-size:11px}
+.damage-panel-chip small{font-size:9px;font-weight:800;color:#718080;white-space:nowrap}
+.damage-panel-chip.selected{outline:2px solid #20384c;outline-offset:1px}
+.damage-panel-chip.pass{background:#edf8f0;border-color:#a9d5b5}
+.damage-panel-chip.pass small{color:#237a42}
+.damage-panel-chip.attention{background:#fff8eb;border-color:#edcf91}
+.damage-panel-chip.attention small{color:#a45b05}
+.damage-panel-chip.fail{background:#fff1f0;border-color:#e8b6b1}
+.damage-panel-chip.fail small{color:#b42318}
+.damage-panel-editor{background:#fff;border:1px solid #dfe7e1;border-radius:10px;padding:13px;margin-top:12px}
+.damage-panel-editor>b{display:block;font:18px Georgia;margin-bottom:11px;color:#263b34}
+.damage-panel-actions{display:flex;flex-wrap:wrap;gap:7px}
+.damage-panel-actions button{border:1px solid #dfe7e1;background:#fff;color:#65746b;border-radius:7px;padding:8px 10px;font-size:10px;font-weight:700}
+.damage-panel-actions button.selected.pass{background:#edf8f0;border-color:#a9d5b5;color:#237a42}
+.damage-panel-actions button.selected.attention{background:#fff8eb;border-color:#edcf91;color:#a45b05}
+.damage-panel-actions button.selected.fail{background:#fff1f0;border-color:#e8b6b1;color:#b42318}
+.damage-panel-actions button.selected.na{background:#eef1f0;border-color:#bfcac3;color:#53615a}
+.damage-panel-note{width:100%;min-height:58px;margin:12px 0 0!important;border:1px solid #e5ebe7!important;border-radius:7px;padding:10px;font-size:11px}
+.damage-save-note{font-size:10px;color:#718080;margin:12px 0 0}
+@media(max-width:650px){.vehicle-hero-photo{height:170px}.damage-panel-picker{grid-template-columns:1fr 1fr}.damage-panel-chip{padding:9px 8px;flex-direction:column;align-items:flex-start;gap:4px}}
