@@ -3,11 +3,54 @@ import { useEffect, useState } from "react";
 import { useParams } from "next/navigation";
 import { Check, CheckCircle2, ChevronLeft, ChevronRight, Download, Save, ShieldCheck, AlertTriangle, ExternalLink } from "lucide-react";
 import { sections } from "@/lib/sections";
+import RunningCostEstimator from "./running-cost-estimator";
 
 type Answer = { status: "pass" | "attention" | "fail" | "na"; note: string };
 type Answers = Record<string, Answer>;
 type Fault = { title: string; relevance: string; evidence: string; symptoms: string; practicalCheck: string; specialistCheck: string; consequence: string };
 type Intelligence = { status: string; researchedAt: string; vehicleMatch: string; overview: string; goodPoints: string[]; commonFaults: Fault[]; vehicleSpecificIssues: { title: string; detail: string; source: string; date: string }[]; valuation: { currency: string; low: number | null; fair: number | null; high: number | null; askingPrice: number | null; assessment: string; sampleSize: number; mileageAdjusted: boolean; comparables: { title: string; price: number; mileage: number | null; year: string; url: string }[] }; motAnalysis: { summary: string; timeline: { date: string; result: string; mileage: number | null; defects: string[]; advisories: string[] }[]; mileageTrend: string; recurringPatterns: string[]; possibleOutstandingItems: string[]; dataLimitations: string[] }; sellerQuestions: string[]; inspectionItems: { area: string; check: string; resultOptions: string[] }[]; limitations: string[]; sources: { title: string; url: string; sourceType: string }[] };
+
+type PaperScore = { score: number | null; coverage: number; categories: { label: string; score: number; weight: number }[]; note: string };
+function calculatePaperScore(vehicle: Record<string, any>, intelligence: Intelligence | null): PaperScore {
+  const categories: PaperScore["categories"] = [];
+  const price = Number(String(vehicle.price ?? "").replace(/[^0-9.]/g, ""));
+  const fair = intelligence?.valuation?.fair;
+  if (Number.isFinite(price) && price > 0 && typeof fair === "number" && fair > 0) {
+    const ratio = price / fair;
+    const score = ratio <= 0.88 ? 100 : ratio <= 0.95 ? 95 : ratio <= 1.03 ? 90 : ratio <= 1.08 ? 78 : ratio <= 1.15 ? 62 : ratio <= 1.25 ? 42 : 25;
+    categories.push({ label: "Asking price", score, weight: 30 });
+  }
+  const timeline = intelligence?.motAnalysis?.timeline || [];
+  if (timeline.length) {
+    const points = timeline.reduce((sum, event) => {
+      const failed = /fail/i.test(event.result);
+      const hasAdvisories = (event.advisories || []).length > 0;
+      return sum + (failed ? 0 : hasAdvisories ? 1 : 2);
+    }, 0);
+    const max = timeline.length * 2;
+    categories.push({ label: "MOT record", score: Math.round((points / max) * 100), weight: 30 });
+  }
+  const mileage = timeline.filter(e => typeof e.mileage === "number").map(e => e.mileage);
+  if (mileage.length >= 2) {
+    let drops = 0;
+    for (let i = 1; i < mileage.length; i++) if (mileage[i] < mileage[i - 1]) drops++;
+    categories.push({ label: "Mileage pattern", score: drops ? Math.max(25, 85 - drops * 25) : 95, weight: 20 });
+  }
+  const raw = vehicle.sourceData || {};
+  const flatten = (v: any, out: Record<string, any> = {}) => { if (Array.isArray(v)) v.forEach(x => flatten(x,out)); else if (v && typeof v === "object") Object.entries(v).forEach(([k,x]) => { out[k.toLowerCase().replace(/[^a-z0-9]/g,"")] = x; flatten(x,out); }); return out; };
+  const fields = flatten(raw);
+  const has = (names: string[]) => names.some(n => fields[n] !== undefined && fields[n] !== null && fields[n] !== "");
+  const historyKeys = ["finance", "writtenoff", "stolen", "imported", "exported", "scrapped"];
+  const present = historyKeys.filter(k => has([k, k+"status", k+"records", k+"count"]));
+  if (present.length >= 3) {
+    const adverse = present.filter(k => { const v = fields[k] ?? fields[k+"status"] ?? fields[k+"records"] ?? fields[k+"count"]; return v === true || (typeof v === "string" && /true|yes|written|stolen|active/i.test(v)) || (typeof v === "number" && v > 0); }).length;
+    categories.push({ label: "History markers", score: Math.max(10, 100 - adverse * 35), weight: 20 });
+  }
+  if (!categories.length) return { score: null, coverage: 0, categories, note: "Not enough verified data is available to calculate a meaningful score yet." };
+  const availableWeight = categories.reduce((n,c)=>n+c.weight,0);
+  const score = Math.round(categories.reduce((n,c)=>n+c.score*c.weight,0)/availableWeight);
+  return { score, coverage: Math.round((availableWeight/100)*100), categories, note: "Only data-backed categories are scored. Missing information is excluded rather than treated as a fault." };
+}
 
 export default function GuidePage() {
   const { token } = useParams<{ token: string }>();
@@ -60,6 +103,7 @@ export default function GuidePage() {
 
   const section = sections[index];
   const intelligence = vehicle.intelligence as Intelligence | null;
+  const paperScore = calculatePaperScore(vehicle, intelligence);
   const total = sections.reduce((n, s) => n + s.items.length, 0);
   const completed = Object.keys(answers).filter(k => answers[k]?.status).length;
   const progress = Math.round(completed / total * 100);
@@ -115,6 +159,12 @@ export default function GuidePage() {
         <div className="guide-kicker">COVERWISE VEHICLE INTELLIGENCE</div>
         <h1 style={{fontFamily:"Georgia",fontSize:34,margin:"12px 0"}}>{[vehicle.make, vehicle.model].filter(Boolean).join(" ") || "Vehicle report"}</h1>
         <div className="vehicle-banner"><div><small>REGISTRATION</small><b>{vehicle.registration || "Not supplied"}</b></div><div><small>YEAR</small><b>{vehicle.year || "Not confirmed"}</b></div><div><small>ASKING PRICE</small><b>{vehicle.price || "Not supplied"}</b></div></div>
+        <section className="check-item" style={{marginBottom:18,borderLeft:"5px solid #176b50"}}>
+          <div style={{display:"flex",justifyContent:"space-between",gap:16,flexWrap:"wrap",alignItems:"center"}}><div><div className="guide-kicker">COVERWISE PAPER SCORE</div><h2 style={{fontFamily:"Georgia",fontSize:23,marginTop:6}}>How does it look on paper?</h2><p style={{fontSize:12,color:"#718080",maxWidth:560,lineHeight:1.6}}>This score uses only information CoverWise can analyse from supplied records and market research. It does not judge unseen physical condition.</p></div><div style={{background:"#102f29",color:"#fff",borderRadius:16,padding:"14px 22px",minWidth:118,textAlign:"center"}}><div style={{fontSize:35,fontWeight:900}}>{paperScore.score===null?"—":paperScore.score}<span style={{fontSize:15,color:"#b8d8c8"}}>/100</span></div><div style={{fontSize:10,fontWeight:800,letterSpacing:".1em",color:"#b8d8c8"}}>PAPER SCORE</div></div></div>
+          <div style={{display:"grid",gridTemplateColumns:"repeat(auto-fit,minmax(150px,1fr))",gap:9,marginTop:16}}>{paperScore.categories.map(c=><div key={c.label} style={{background:"#f5f8f6",borderRadius:10,padding:11}}><div style={{display:"flex",justifyContent:"space-between",fontSize:11,fontWeight:800}}><span>{c.label}</span><span>{c.score}/100</span></div><div style={{height:6,background:"#e0e8e2",borderRadius:9,marginTop:7,overflow:"hidden"}}><div style={{height:"100%",width:c.score+"%",background:c.score>=75?"#21834b":c.score>=50?"#d18b22":"#c43d35"}}/></div></div>)}</div>
+          <p style={{fontSize:11,color:"#718080",marginTop:12}}>Data coverage: {paperScore.coverage}% of the score categories available. {paperScore.note}</p>
+          <p style={{fontSize:12,lineHeight:1.6,background:"#fff7e8",border:"1px solid #f1d7a7",borderRadius:10,padding:12,marginTop:12}}><b>Important:</b> This is a car-on-paper assessment, not a physical condition or safety inspection. Confirm the findings in person, test drive the car and consider an independent inspection before buying. A high score cannot rule out hidden faults, poor repairs or neglected servicing.</p>
+        </section>
         <section className="check-item" style={{marginBottom:18}}>
           <h2 style={{fontFamily:"Georgia",fontSize:23}}>Vehicle specification</h2>
           <div style={{display:"grid",gridTemplateColumns:"repeat(auto-fit,minmax(135px,1fr))",gap:14}}>
@@ -138,6 +188,7 @@ export default function GuidePage() {
               {intelligence.valuation.comparables.length>0&&<div style={{display:"grid",gap:7,marginTop:12}}>{intelligence.valuation.comparables.map((c,i)=><a key={i} href={c.url} target="_blank" rel="noreferrer" style={{fontSize:12,color:"#1d6a58"}}>{c.title} · {new Intl.NumberFormat("en-GB",{style:"currency",currency:"GBP",maximumFractionDigits:0}).format(c.price)} · {c.mileage?c.mileage.toLocaleString("en-GB")+" miles":"Mileage unavailable"} <ExternalLink size={11} style={{display:"inline"}}/></a>)}</div>}
             </article>
           </section>
+          <RunningCostEstimator vehicle={vehicle} />
           <section style={{marginTop:24}}>
             <h2 style={{fontFamily:"Georgia",fontSize:23}}>MOT and mileage history</h2>
             <article className="check-item">
@@ -145,7 +196,7 @@ export default function GuidePage() {
               <p style={{fontSize:12,lineHeight:1.65}}><b>Mileage trend:</b> {intelligence.motAnalysis.mileageTrend}</p>
               <div style={{display:"grid",gap:13,marginTop:18}}>
                 {intelligence.motAnalysis.timeline.map((event,i)=>{const failed=event.result.toLowerCase().includes("fail");const passed=event.result.toLowerCase().includes("pass");return <article key={i} style={{background:"#fff",border:"1px solid #dfe8e2",borderRadius:13,padding:"17px 19px",boxShadow:"0 3px 12px rgba(25,55,40,.04)"}}>
-                  <div style={{display:"flex",justifyContent:"space-between",alignItems:"center",gap:12,flexWrap:"wrap",marginBottom:12}}><div><div style={{fontSize:11,color:"#718080",fontWeight:700,letterSpacing:".08em"}}>MOT TEST · {event.date}</div><div style={{fontSize:17,fontWeight:800,color:"#172b2b",marginTop:4}}>{event.mileage!==null?event.mileage.toLocaleString("en-GB")+" miles":"Mileage not recorded"}</div></div><span style={{borderRadius:30,padding:"7px 12px",fontSize:12,fontWeight:800,background:failed?"#fff0ef":passed?"#e9f6ed":"#f1f3f2",color:failed?"#b42318":passed?"#237a42":"#52615a"}}>{event.result}</span></div>
+                  <div style={{display:"flex",justifyContent:"space-between",alignItems:"center",gap:12,flexWrap:"wrap",marginBottom:12}}><div><div style={{fontSize:11,color:"#718080",fontWeight:700,letterSpacing:".08em"}}>MOT TEST · {event.date}</div><div style={{fontSize:17,fontWeight:800,color:"#172b2b",marginTop:4}}>{event.mileage!==null?event.mileage.toLocaleString("en-GB")+" miles":"Mileage not recorded"}</div></div><span style={{borderRadius:30,padding:"7px 12px",fontSize:12,fontWeight:800,background:failed?"#fff0ef":passed?"#e9f6ed":"#f1f3f2",color:failed?"#b42318":passed?"#237a42":"#52615a"}}>{event.result}</span><span style={{borderRadius:30,padding:"7px 10px",fontSize:11,fontWeight:800,background:failed?"#fff1f0":event.advisories.length?"#fff8eb":"#e9f6ed",color:failed?"#b42318":event.advisories.length?"#a45b05":"#237a42"}}>{failed?"0 pts":event.advisories.length?"+1 pt":"+2 pts"} · CoverWise MOT points</span></div>
                   {event.advisories.length>0&&<div style={{background:"#fff8eb",border:"1px solid #f3d9a8",borderRadius:9,padding:"11px 13px",marginTop:9}}><div style={{fontSize:13,fontWeight:800,color:"#b96b08",marginBottom:5}}>ADVISORIES</div>{event.advisories.map((item,j)=><p key={j} style={{fontSize:14,lineHeight:1.55,color:"#202923",margin:"4px 0"}}>{item}</p>)}</div>}
                   {event.defects.length>0&&<div style={{background:"#fff1f0",border:"1px solid #f0c4c0",borderRadius:9,padding:"11px 13px",marginTop:9}}><div style={{fontSize:13,fontWeight:800,color:"#c12d26",marginBottom:5}}>FAILURES / DEFECTS</div>{event.defects.map((item,j)=><p key={j} style={{fontSize:14,lineHeight:1.55,color:"#202923",margin:"4px 0"}}>{item}</p>)}</div>}
                   {event.advisories.length===0&&event.defects.length===0&&<div style={{background:"#f0f8f2",borderRadius:8,padding:"10px 12px",fontSize:13,color:"#267342",fontWeight:700}}>No advisories or defects recorded for this test.</div>}
@@ -157,21 +208,13 @@ export default function GuidePage() {
               {intelligence.motAnalysis.dataLimitations.length>0&&<p style={{fontSize:11,color:"#718080"}}>History limitations: {intelligence.motAnalysis.dataLimitations.join("; ")}</p>}
             </article>
           </section>
-          <section style={{marginTop:24}}>
-            <h2 style={{fontFamily:"Georgia",fontSize:23}}>What owners value</h2>
-            <div className="check-list">{intelligence.goodPoints.map((point,i)=><article className="check-item" key={i}><b style={{fontSize:13}}>✓ {point}</b></article>)}</div>
-          </section>
-          <section style={{marginTop:24}}>
-            <h2 style={{fontFamily:"Georgia",fontSize:23}}>Known issues to investigate</h2>
-            <p style={{fontSize:11,color:"#718080"}}>These are model-level risks, not faults confirmed on this individual vehicle.</p>
-            <div className="check-list">{intelligence.commonFaults.map((fault,i)=><article className="check-item" key={i}>
-              <div style={{display:"flex",justifyContent:"space-between",gap:10,alignItems:"start"}}><b style={{fontSize:14}}>{i+1}. {fault.title}</b><span className="lock-pill">{fault.evidence}</span></div>
-              <p style={{fontSize:11,color:"#718080",margin:"8px 0"}}>{fault.relevance}</p>
-              <p style={{fontSize:12,lineHeight:1.6}}><b>Symptoms:</b> {fault.symptoms}</p>
-              <p style={{fontSize:12,lineHeight:1.6}}><b>Practical buyer check:</b> {fault.practicalCheck}</p>
-              <p style={{fontSize:12,lineHeight:1.6}}><b>Specialist check:</b> {fault.specialistCheck}</p>
-              <p style={{fontSize:12,lineHeight:1.6,marginBottom:0}}><b>Potential consequence:</b> {fault.consequence}</p>
-            </article>)}</div>
+          <section style={{marginTop:28}}>
+            <h2 style={{fontFamily:"Georgia",fontSize:25}}>The good and the bad — for this model</h2>
+            <p style={{fontSize:12,color:"#718080",lineHeight:1.6}}>Model-level research, based on the exact configuration where evidence allows. These are not claims about the condition of this individual car.</p>
+            <div style={{display:"grid",gridTemplateColumns:"repeat(auto-fit,minmax(240px,1fr))",gap:14,marginTop:14}}>
+              <article className="check-item" style={{borderTop:"4px solid #21834b"}}><h3 style={{fontSize:17,fontWeight:800,color:"#17643a"}}>Top strengths owners value</h3><p style={{fontSize:11,color:"#718080"}}>Up to five supported positives</p>{intelligence.goodPoints.length ? intelligence.goodPoints.slice(0,5).map((point,i)=><p key={i} style={{fontSize:13,lineHeight:1.55,borderBottom:"1px solid #e8eee9",padding:"8px 0"}}><b>{i+1}.</b> {point}</p>) : <p style={{fontSize:13}}>Not enough reliable owner evidence to list strengths confidently.</p>}</article>
+              <article className="check-item" style={{borderTop:"4px solid #d97706"}}><h3 style={{fontSize:17,fontWeight:800,color:"#a6530b"}}>Top common drawbacks</h3><p style={{fontSize:11,color:"#718080"}}>Up to three evidenced model-level weaknesses</p>{intelligence.commonFaults.length ? intelligence.commonFaults.slice(0,3).map((fault,i)=><div key={i} style={{padding:"9px 0",borderBottom:"1px solid #e8eee9"}}><b style={{fontSize:13}}>{i+1}. {fault.title}</b><p style={{fontSize:11,color:"#718080",margin:"5px 0"}}>{fault.relevance}</p><p style={{fontSize:12,lineHeight:1.55}}>{fault.symptoms}</p><p style={{fontSize:12,lineHeight:1.55}}><b>Buyer check:</b> {fault.practicalCheck}</p><small style={{color:"#718080"}}>Evidence: {fault.evidence}</small></div>) : <p style={{fontSize:13}}>No common drawbacks met the evidence threshold. We have not added speculative faults to fill the list.</p>}</article>
+            </div>
           </section>
           {intelligence.vehicleSpecificIssues?.length>0&&<section style={{marginTop:24}}><h2 style={{fontFamily:"Georgia",fontSize:23}}>Issues flagged on this vehicle</h2><p style={{fontSize:12,color:"#718080",lineHeight:1.6}}>These points come from this vehicle's supplied records, not general model research. An MOT advisory is not proof that the issue remains unresolved.</p><div style={{display:"grid",gap:10}}>{intelligence.vehicleSpecificIssues.map((issue,i)=><article key={i} className="check-item" style={{borderLeft:"4px solid #d97706",padding:16}}><b style={{fontSize:15}}>{issue.title}</b><p style={{fontSize:14,lineHeight:1.6,color:"#26352d",margin:"8px 0"}}>{issue.detail}</p><small style={{color:"#718080"}}>{[issue.date,issue.source].filter(Boolean).join(" · ")}</small></article>)}</div></section>}
           <section style={{marginTop:24}}>
