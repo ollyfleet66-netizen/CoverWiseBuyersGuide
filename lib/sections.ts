@@ -1,5 +1,4 @@
 export const sections = [
-  { id: "vehicle", title: "Vehicle details", subtitle: "Confirm the car you're considering", items: ["Registration", "Make and model", "Year and mileage", "Asking price"] },
   { id: "history", title: "History & ownership", subtitle: "Understand the car's past", items: ["Number of previous keepers", "Service history", "MOT history", "Outstanding finance check"] },
   { id: "bodywork", title: "Bodywork & exterior", subtitle: "Look for signs of damage or poor repairs", items: ["Panel gaps and paint match", "Rust, corrosion and dents", "Glass, lights and trim", "Tyres and wheels"] },
   { id: "interior", title: "Interior & controls", subtitle: "Check the cabin and equipment", items: ["Seat, belt and trim condition", "Dashboard warning lights", "Infotainment and electronics", "Heating and air conditioning"] },
