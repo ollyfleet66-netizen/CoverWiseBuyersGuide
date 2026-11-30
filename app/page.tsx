@@ -10,6 +10,20 @@ export default function Home() {
   const [url,setUrl]=useState("");
   const [error,setError]=useState("");
   const [vehicle,setVehicle]=useState<Record<string,any>|null>(null);
+  const [vdiBusy,setVdiBusy]=useState(false);
+  const [vdiResult,setVdiResult]=useState<Record<string,any>|null>(null);
+  const [vdiError,setVdiError]=useState("");
+
+  async function runFullVdiCheck(){
+    setVdiBusy(true); setVdiError(""); setVdiResult(null);
+    try {
+      const response=await fetch("/api/vdi-check",{method:"POST",headers:{"content-type":"application/json","x-guide-admin-key":key},body:JSON.stringify({registration})});
+      const result=await response.json();
+      if(!response.ok) throw new Error(result.error||"Full VDI check failed");
+      setVdiResult(result);
+    } catch(err) { setVdiError(err instanceof Error?err.message:"Something went wrong"); }
+    finally { setVdiBusy(false); }
+  }
 
   async function createGuide(e:React.FormEvent){
     e.preventDefault(); setBusy(true); setError(""); setUrl(""); setVehicle(null);
@@ -44,6 +58,13 @@ export default function Home() {
         {vehicle&&<div className="success"><b>Vehicle lookup completed</b><p>{[vehicle.make,vehicle.model,vehicle.year,vehicle.fuel].filter(Boolean).join(" · ")||"The provider returned a response, but CoverWise could not identify the main vehicle details yet."}</p>{vehicle.engine||vehicle.transmission||vehicle.colour?<p>{[vehicle.engine,vehicle.transmission,vehicle.colour].filter(Boolean).join(" · ")}</p>:null}<p><small>Data sections received: {vehicle.sectionKeys?.join(", ")||"No named data sections detected"}</small></p>{!vehicle.make||!vehicle.model?<p><small>Diagnostic: make or model is missing from the fields CoverWise recognised. Please share this result with support before relying on the report.</small></p>:null}</div>}
         {url&&<div className="success"><b>Your private report is ready</b><p>Copy this link and send it to your customer.</p><div className="copy-row"><input readOnly value={url}/><button type="button" onClick={()=>navigator.clipboard.writeText(url)}>Copy link</button></div></div>}
         <button className="primary-btn" disabled={busy||!registration.trim()||!key.trim()}>{busy?<><Search size={17}/> Looking up vehicle and creating report…</>:<>Look up vehicle & create report <ArrowRight size={17}/></>}</button>
+        <div className="mt-5 border-t border-slate-200 pt-5">
+          <b>Live VDI Full check</b>
+          <p className="text-sm text-slate-600">This runs the paid VDG VdiCheckFull package separately. Only run it when ready to use a check.</p>
+          {vdiError && <p className="error">{vdiError}</p>}
+          {vdiResult && <div className="success"><b>VDG response received</b><p>Provider: {String(vdiResult.providerStatus)} — {String(vdiResult.providerMessage)}</p><p>Returned VRM: {String(vdiResult.dataItems?.Vrm || "Not supplied")}</p><button type="button" onClick={() => navigator.clipboard.writeText(JSON.stringify(vdiResult.response,null,2))}>Copy full response</button><pre className="mt-3 max-h-72 overflow-auto whitespace-pre-wrap break-words text-xs">{JSON.stringify(vdiResult.response,null,2)}</pre></div>}
+          <button type="button" className="primary-btn mt-3" disabled={vdiBusy || !registration.trim() || !key.trim()} onClick={runFullVdiCheck}>{vdiBusy ? "Running paid VDI check…" : "Run VDI Full check (£2.35)"}</button>
+        </div>
         <p className="form-foot"><ShieldCheck size={13}/> Your API key is used on the server and is never sent to the customer's browser.</p>
       </form>
     </section>
