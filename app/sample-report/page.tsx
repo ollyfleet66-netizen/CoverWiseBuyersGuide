@@ -1,4 +1,5 @@
 import { m24bklSample as v, uniqueMileageRecords } from "@/lib/vdi-report";
+import { SampleIntelligence } from "./sample-intelligence";
 
 const miles = uniqueMileageRecords(v.mileageRecords);
 const first = miles[0];
