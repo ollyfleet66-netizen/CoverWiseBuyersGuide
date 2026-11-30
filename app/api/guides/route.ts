@@ -8,7 +8,7 @@ export const maxDuration = 60;
 
 const schema = z.object({
   registration: z.string().min(2).max(8),
-  price: z.string().max(30).optional().default(""),
+  price: z.string().trim().min(1, "Seller asking price is required.").max(30),
   vehicleData: z.record(z.string(), z.unknown())
 });
 
@@ -68,6 +68,8 @@ export async function POST(req: NextRequest) {
     return NextResponse.json({ error: "Please look up a registration before creating a guide." }, { status: 400 });
   }
   const { registration, price, vehicleData } = parsed.data;
+  const askingPrice = Number(price.replace(/[£,\s]/g, ""));
+  if (!Number.isFinite(askingPrice) || askingPrice <= 0) return NextResponse.json({ error: "Enter a valid seller asking price in pounds, for example 14500." }, { status: 400 });
   const summary = getVehicleSummary(vehicleData);
   const vehicle = {
     registration: registration.toUpperCase().replace(/\s+/g, ""),
