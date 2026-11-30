@@ -74,7 +74,7 @@ export async function POST(req: NextRequest) {
   const vehicle = {
     registration: registration.toUpperCase().replace(/\s+/g, ""),
     ...summary,
-    price,
+    price: askingPrice,
     sourceData: vehicleData
   };
   const completeVehicle = { ...vehicle, intelligence: null, intelligenceStatus: "pending" };
