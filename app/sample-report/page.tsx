@@ -27,7 +27,7 @@ export default function SampleReportPage() {
     <header className="border-b border-slate-200 bg-white">
       <div className="mx-auto flex max-w-6xl items-center justify-between px-5 py-4">
         <a href="/" className="flex items-center gap-2 font-bold tracking-tight"><span className="grid h-9 w-9 place-items-center rounded-xl bg-[#123d32] text-lg text-white">C</span><span className="text-xl">coverwise<span className="text-emerald-600">.</span></span></a>
-        <div className="flex items-center gap-3"><span className="hidden rounded-full bg-amber-50 px-3 py-1.5 text-xs font-bold text-amber-800 sm:inline-flex">SAMPLE REPORT</span><button onClick={() => window.print()} className="rounded-full border border-slate-300 px-4 py-2 text-sm font-semibold hover:bg-slate-50 print:hidden">Print report</button></div>
+        <div className="flex items-center gap-3"><span className="hidden rounded-full bg-amber-50 px-3 py-1.5 text-xs font-bold text-amber-800 sm:inline-flex">SAMPLE REPORT</span><a href="/" className="rounded-full border border-slate-300 px-4 py-2 text-sm font-semibold hover:bg-slate-50">Back to CoverWise</a></div>
       </div>
     </header>
 
