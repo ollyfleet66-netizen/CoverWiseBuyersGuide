@@ -15,3 +15,10 @@ model Guide {
   expiresAt   DateTime
   revokedAt   DateTime?
 }
+model VdiCheck {
+  id           String   @id @default(cuid())
+  registration String
+  response     Json
+  createdAt    DateTime @default(now())
+  @@index([registration, createdAt])
+}
