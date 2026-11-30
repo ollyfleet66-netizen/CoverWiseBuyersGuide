@@ -83,3 +83,6 @@
 .damage-panel-note{width:100%;min-height:58px;margin:12px 0 0!important;border:1px solid #e5ebe7!important;border-radius:7px;padding:10px;font-size:11px}
 .damage-save-note{font-size:10px;color:#718080;margin:12px 0 0}
 @media(max-width:650px){.vehicle-hero-photo{height:170px}.damage-panel-picker{grid-template-columns:1fr 1fr}.damage-panel-chip{padding:9px 8px;flex-direction:column;align-items:flex-start;gap:4px}}
+
+.damage-status-recorded{display:inline-block;background:#fff0ef;color:#b42318;border:1px solid #e8b6b1;border-radius:30px;padding:7px 11px;font-size:10px;font-weight:900;letter-spacing:.07em}
+.damage-history-panel-list{margin:12px 0;padding-left:19px;color:#b42318;font-size:13px;font-weight:800;line-height:1.8}
