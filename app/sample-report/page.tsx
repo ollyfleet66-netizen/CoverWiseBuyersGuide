@@ -58,6 +58,8 @@ export default function SampleReportPage() {
         </div>
       </section>
 
+      <SampleIntelligence />
+
       <section className="mt-6 grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
         <Metric label="Finance records" value={String(v.financeRecords)} note="No finance records returned by this check." tone="good"/>
         <Metric label="Write-off records" value={String(v.writeOffRecords)} note="No write-off record returned." tone="good"/>
