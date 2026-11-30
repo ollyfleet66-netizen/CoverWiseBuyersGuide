@@ -30,7 +30,7 @@ function calculatePaperScore(vehicle: Record<string, any>, intelligence: Intelli
     const max = timeline.length * 2;
     categories.push({ label: "MOT record", score: Math.round((points / max) * 100), weight: 30 });
   }
-  const mileage = timeline.filter(e => typeof e.mileage === "number").map(e => e.mileage);
+  const mileage = timeline.filter(e => typeof e.mileage === "number" && Number.isFinite(e.mileage)).map(e => e.mileage as number);
   if (mileage.length >= 2) {
     let drops = 0;
     for (let i = 1; i < mileage.length; i++) if (mileage[i] < mileage[i - 1]) drops++;
