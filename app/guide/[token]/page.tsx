@@ -63,6 +63,7 @@ export default function GuidePage() {
   const [saving, setSaving] = useState(false);
   const [researchBusy, setResearchBusy] = useState(false);
   const [researchError, setResearchError] = useState("");
+  const [selectedDamagePanel, setSelectedDamagePanel] = useState("bonnet");
 
   useEffect(() => {
     fetch("/api/guides/" + token).then(async r => {
@@ -156,11 +157,11 @@ export default function GuidePage() {
             <h1>{[vehicle.year, vehicle.make, vehicle.model].filter(Boolean).join(" ") || "Vehicle report"}</h1>
             <p>{[vehicle.registration, vehicle.engine, vehicle.fuel, vehicle.transmission].filter(Boolean).join(" · ")}</p>
             <div className="vehicle-hero-price"><span>SELLER'S ASKING PRICE</span><strong>{vehicle.price || "Not supplied"}</strong></div>
-            <small>Representative vehicle imagery will be matched to the exact make, model and generation when image sourcing is added. This report does not imply the image is the actual vehicle.</small>
+            <small>{vehicle.imageUrl || vehicle.photoUrl ? "Vehicle photograph supplied with this report. Confirm the image matches the vehicle being viewed." : "No verified photograph is attached to this report yet. The illustration below is a generic vehicle profile, not a photograph of this specific car."}</small>
           </div>
-          <div className="vehicle-hero-art" aria-label="Vehicle image placeholder">
-            <svg viewBox="0 0 560 250" role="img" aria-label="Stylised vehicle silhouette"><path d="M78 155 L105 112 Q120 94 164 88 L225 48 Q247 35 285 35 L374 40 Q403 43 426 76 L469 113 L493 126 Q511 134 511 154 L505 180 L55 180 L55 160 Q56 153 78 155Z" fill="#dfe7e3" stroke="#60766c" strokeWidth="5"/><path d="M178 91 L237 54 Q250 47 278 47 L365 51 Q389 54 407 82 L428 105 L151 105Z" fill="#f7faf8" stroke="#8da096" strokeWidth="4"/><path d="M280 50 L280 104 M414 112 L438 112" stroke="#8da096" strokeWidth="4"/><circle cx="153" cy="177" r="31" fill="#263b36"/><circle cx="153" cy="177" r="14" fill="#c5d0ca"/><circle cx="414" cy="177" r="31" fill="#263b36"/><circle cx="414" cy="177" r="14" fill="#c5d0ca"/></svg>
-            <span>ILLUSTRATIVE VEHICLE PROFILE</span>
+          <div className="vehicle-hero-art" aria-label="Vehicle photograph or illustrative profile">
+            {vehicle.imageUrl || vehicle.photoUrl ? <img className="vehicle-hero-photo" src={vehicle.imageUrl || vehicle.photoUrl} alt={`${vehicle.year || ""} ${vehicle.make || ""} ${vehicle.model || "vehicle"}`} onError={(event) => { event.currentTarget.style.display = "none"; }} /> : <svg viewBox="0 0 560 250" role="img" aria-label="Illustrative vehicle silhouette"><path d="M78 155 L105 112 Q120 94 164 88 L225 48 Q247 35 285 35 L374 40 Q403 43 426 76 L469 113 L493 126 Q511 134 511 154 L505 180 L55 180 L55 160 Q56 153 78 155Z" fill="#dfe7e3" stroke="#60766c" strokeWidth="5"/><path d="M178 91 L237 54 Q250 47 278 47 L365 51 Q389 54 407 82 L428 105 L151 105Z" fill="#f7faf8" stroke="#8da096" strokeWidth="4"/><path d="M280 50 L280 104 M414 112 L438 112" stroke="#8da096" strokeWidth="4"/><circle cx="153" cy="177" r="31" fill="#263b36"/><circle cx="153" cy="177" r="14" fill="#c5d0ca"/><circle cx="414" cy="177" r="31" fill="#263b36"/><circle cx="414" cy="177" r="14" fill="#c5d0ca"/></svg>}
+            <span>{vehicle.imageUrl || vehicle.photoUrl ? "VEHICLE PHOTOGRAPH" : "ILLUSTRATIVE VEHICLE PROFILE"}</span>
           </div>
         </div>
         <div className="guide-report-nav">
@@ -220,10 +221,22 @@ export default function GuidePage() {
               </svg>
             </div>
             <div className="damage-map-status">
-              <span className="damage-status-unavailable">DAMAGE DATA NOT AVAILABLE</span>
-              <h3>No panel-level damage records supplied</h3>
-              <p>CoverWise has not received records identifying specific damaged panels for this vehicle. The diagram is therefore neutral rather than green.</p>
-              <div className="damage-legend"><span><i className="damage-dot recorded"/> Recorded damage</span><span><i className="damage-dot unclear"/> Not reported / unavailable</span><span><i className="damage-dot clear"/> No damage recorded (only when provider confirms)</span></div>
+              <span className="damage-status-unavailable">YOUR INSPECTION · SAVED WITH THIS REPORT</span>
+              <h3>Record the condition of each panel</h3>
+              <p>Select a panel, then record what you find. These are your inspection notes, not automated damage-history findings.</p>
+              <div className="damage-panel-picker">{[["bonnet","Bonnet"],["frontBumper","Front bumper"],["roof","Roof"],["windscreen","Windscreen"],["leftSide","Left side"],["rightSide","Right side"],["boot","Boot"],["rearBumper","Rear bumper"]].map(([id,label])=>{const a=answers["damage-"+id];const status=a?.status||"na";return <button type="button" key={id} className={`damage-panel-chip ${status} ${selectedDamagePanel===id?"selected":""}`} onClick={()=>setSelectedDamagePanel(id)}><span>{label}</span><small>{status==="pass"?"Good":status==="attention"?"Check":status==="fail"?"Damage":"Not checked"}</small></button>;})}</div>
+              <div className="damage-panel-editor">
+                <b>{({bonnet:"Bonnet",frontBumper:"Front bumper",roof:"Roof",windscreen:"Windscreen",leftSide:"Left side",rightSide:"Right side",boot:"Boot",rearBumper:"Rear bumper"} as Record<string,string>)[selectedDamagePanel]}</b>
+                <div className="damage-panel-actions">
+                  <button type="button" className={answers["damage-"+selectedDamagePanel]?.status==="pass"?"selected pass":""} onClick={()=>update("damage-"+selectedDamagePanel,{status:"pass"})}>Good</button>
+                  <button type="button" className={answers["damage-"+selectedDamagePanel]?.status==="attention"?"selected attention":""} onClick={()=>update("damage-"+selectedDamagePanel,{status:"attention"})}>Needs attention</button>
+                  <button type="button" className={answers["damage-"+selectedDamagePanel]?.status==="fail"?"selected fail":""} onClick={()=>update("damage-"+selectedDamagePanel,{status:"fail"})}>Damage found</button>
+                  <button type="button" className={answers["damage-"+selectedDamagePanel]?.status==="na"?"selected na":""} onClick={()=>update("damage-"+selectedDamagePanel,{status:"na"})}>Not checked</button>
+                </div>
+                <textarea className="damage-panel-note" aria-label="Panel inspection notes" placeholder="Add a note about this panel (optional)…" value={answers["damage-"+selectedDamagePanel]?.note||""} onChange={e=>update("damage-"+selectedDamagePanel,{note:e.target.value})}/>
+              </div>
+              <div className="damage-legend"><span><i className="damage-dot recorded"/> Damage found</span><span><i className="damage-dot unclear"/> Not checked</span><span><i className="damage-dot clear"/> Marked good by inspector</span></div>
+              <p className="damage-save-note">Panel assessments are stored with your report when autosave completes. The original vehicle-history data is not changed.</p>
             </div>
           </div>
         </section>
