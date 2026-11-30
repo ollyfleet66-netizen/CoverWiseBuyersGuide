@@ -8,7 +8,7 @@ function clean(value: unknown): unknown {
   if (value && typeof value === "object") {
     const out: Record<string, unknown> = {};
     for (const [key, item] of Object.entries(value as Record<string, unknown>)) {
-      const normalised = key.replace(/[_\\s-]/g, "").toLowerCase();
+      const normalised = key.replace(/[_\s-]/g, "").toLowerCase();
       if (["vin", "chassisnumber", "vehicleidentificationnumber"].includes(normalised)) continue;
       if (["billingaccount", "technicalsupport"].includes(normalised)) continue;
       out[key] = clean(item);
@@ -31,7 +31,7 @@ export async function POST(req: NextRequest) {
 
   const body = await req.json().catch(() => null);
   const registration = typeof body?.registration === "string"
-    ? body.registration.toUpperCase().replace(/\\s+/g, "")
+    ? body.registration.toUpperCase().replace(/\s+/g, "")
     : "";
 
   if (!/^[A-Z0-9]{2,8}$/.test(registration)) {
