@@ -28,6 +28,18 @@ export default function Home() {
     finally { setVdiBusy(false); }
   }
 
+  async function saveLiveVdi(){
+    if(!vdiResult?.response) { setVdiError("There is no successful VDI response to save yet."); return; }
+    setVdiSaveBusy(true); setVdiSaveMessage(""); setVdiError("");
+    try {
+      const result=await fetch("/api/vdi-check/save",{method:"POST",headers:{"content-type":"application/json","x-guide-admin-key":key},body:JSON.stringify({registration,response:vdiResult.response})});
+      const data=await result.json();
+      if(!result.ok) throw new Error(data.error || "Could not save VDI result.");
+      setVdiSaveMessage("Paid VDI result saved for " + data.registration + ". Create the vehicle report below to attach it.");
+    } catch(err) { setVdiError(err instanceof Error ? err.message : "Could not save VDI result."); }
+    finally { setVdiSaveBusy(false); }
+  }
+
   async function savePastedVdi(){
     setVdiSaveBusy(true); setVdiSaveMessage(""); setVdiError("");
     try {
@@ -85,7 +97,7 @@ export default function Home() {
           <b>Live VDI Full check</b>
           <p className="text-sm text-slate-600">This runs the paid VDG VdiCheckFull package separately. Only run it when ready to use a check.</p>
           {vdiError && <p className="error">{vdiError}</p>}
-          {vdiResult && <div className="success"><b>VDG response received</b><p>Provider: {String(vdiResult.providerStatus)} — {String(vdiResult.providerMessage)}</p><p>Returned VRM: {String(vdiResult.dataItems?.Vrm || "Not supplied")}</p><button type="button" onClick={() => navigator.clipboard.writeText(JSON.stringify(vdiResult.response,null,2))}>Copy full response</button><pre className="mt-3 max-h-72 overflow-auto whitespace-pre-wrap break-words text-xs">{JSON.stringify(vdiResult.response,null,2)}</pre></div>}
+          {vdiResult && <div className="success"><b>VDG response received</b><p>Provider: {String(vdiResult.providerStatus)} — {String(vdiResult.providerMessage)}</p><p>Returned VRM: {String(vdiResult.dataItems?.Vrm || "Not supplied")}</p><div className="mt-2 flex flex-wrap gap-2"><button type="button" onClick={() => navigator.clipboard.writeText(JSON.stringify(vdiResult.response,null,2))}>Copy full response</button><button type="button" className="primary-btn mt-2" disabled={vdiSaveBusy || !key.trim() || !registration.trim()} onClick={saveLiveVdi}>{vdiSaveBusy ? "Saving VDI result…" : "Save this VDI result directly"}</button></div><pre className="mt-3 max-h-72 overflow-auto whitespace-pre-wrap break-words text-xs">{JSON.stringify(vdiResult.response,null,2)}</pre></div>}
           <button type="button" className="primary-btn mt-3" disabled={vdiBusy || !registration.trim() || !key.trim()} onClick={runFullVdiCheck}>{vdiBusy ? "Running paid VDI check…" : "Run VDI Full check (£2.35)"}</button>
           </div>
         </div>
