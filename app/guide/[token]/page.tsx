@@ -148,18 +148,28 @@ export default function GuidePage() {
   return <main className="guide-shell">
     <header className="topbar"><a className="brand" href="/"><span className="brand-mark">C</span><span>coverwise<span className="brand-dot">.</span></span></a><div className="save-state">{saved ? <><CheckCircle2 size={15}/> All changes saved</> : <><Save size={15}/> {saving ? "Saving…" : "Auto-saving"}</>}</div></header>
     <div className="guide-layout">
-      <aside className="guide-sidebar">
-        <div className="side-label">YOUR INSPECTION</div>
-        <div className="vehicle-mini"><div className="vehicle-icon">🚘</div><div><b>{[vehicle.make, vehicle.model].filter(Boolean).join(" ") || "Your vehicle"}</b><small>{vehicle.registration || "Vehicle guide"} {vehicle.year ? "· " + vehicle.year : ""}</small></div></div>
-        <div className="progress-copy"><span>Overall progress</span><b>{progress}%</b></div><div className="progress-track"><span style={{ width: progress + "%" }}/></div>
-        <nav className="section-nav">{sections.map((s, i) => <button key={s.id} className={i === index ? "active" : ""} onClick={() => setIndex(i)}><span className="nav-number">{String(i + 1).padStart(2, "0")}</span><span>{s.title}</span>{s.items.every((_, j) => answers[s.id + "-" + j]?.status) ? <Check size={15}/> : null}</button>)}</nav>
-        <button className="export-btn" onClick={() => window.print()}><Download size={16}/> Export PDF</button>
-      </aside>
       <section className="guide-content">
         <div className="guide-kicker">COVERWISE VEHICLE INTELLIGENCE</div>
-        <h1 style={{fontFamily:"Georgia",fontSize:34,margin:"12px 0"}}>{[vehicle.make, vehicle.model].filter(Boolean).join(" ") || "Vehicle report"}</h1>
+        <div className="vehicle-hero">
+          <div className="vehicle-hero-copy">
+            <div className="guide-kicker">YOUR VEHICLE REPORT</div>
+            <h1>{[vehicle.year, vehicle.make, vehicle.model].filter(Boolean).join(" ") || "Vehicle report"}</h1>
+            <p>{[vehicle.registration, vehicle.engine, vehicle.fuel, vehicle.transmission].filter(Boolean).join(" · ")}</p>
+            <div className="vehicle-hero-price"><span>SELLER'S ASKING PRICE</span><strong>{vehicle.price || "Not supplied"}</strong></div>
+            <small>Representative vehicle imagery will be matched to the exact make, model and generation when image sourcing is added. This report does not imply the image is the actual vehicle.</small>
+          </div>
+          <div className="vehicle-hero-art" aria-label="Vehicle image placeholder">
+            <svg viewBox="0 0 560 250" role="img" aria-label="Stylised vehicle silhouette"><path d="M78 155 L105 112 Q120 94 164 88 L225 48 Q247 35 285 35 L374 40 Q403 43 426 76 L469 113 L493 126 Q511 134 511 154 L505 180 L55 180 L55 160 Q56 153 78 155Z" fill="#dfe7e3" stroke="#60766c" strokeWidth="5"/><path d="M178 91 L237 54 Q250 47 278 47 L365 51 Q389 54 407 82 L428 105 L151 105Z" fill="#f7faf8" stroke="#8da096" strokeWidth="4"/><path d="M280 50 L280 104 M414 112 L438 112" stroke="#8da096" strokeWidth="4"/><circle cx="153" cy="177" r="31" fill="#263b36"/><circle cx="153" cy="177" r="14" fill="#c5d0ca"/><circle cx="414" cy="177" r="31" fill="#263b36"/><circle cx="414" cy="177" r="14" fill="#c5d0ca"/></svg>
+            <span>ILLUSTRATIVE VEHICLE PROFILE</span>
+          </div>
+        </div>
+        <div className="guide-report-nav">
+          <div className="guide-report-nav-label">REPORT SECTIONS</div>
+          <nav className="section-nav">{sections.map((s, i) => <button key={s.id} className={i === index ? "active" : ""} onClick={() => {setIndex(i); document.getElementById("inspection-checklist")?.scrollIntoView({behavior:"smooth",block:"start"});}}><span className="nav-number">{String(i + 1).padStart(2, "0")}</span><span>{s.title}</span>{s.items.every((_, j) => answers[s.id + "-" + j]?.status) ? <Check size={15}/> : null}</button>)}</nav>
+          <button className="export-btn" onClick={() => window.print()}><Download size={16}/> PDF</button>
+        </div>
         <div className="vehicle-banner"><div><small>REGISTRATION</small><b>{vehicle.registration || "Not supplied"}</b></div><div><small>YEAR</small><b>{vehicle.year || "Not confirmed"}</b></div><div><small>ASKING PRICE</small><b>{vehicle.price || "Not supplied"}</b></div></div>
-        <section className="check-item" style={{marginBottom:18,borderLeft:"5px solid #176b50"}}>
+        <section id="report-assessment" className="check-item" style={{marginBottom:18,borderLeft:"5px solid #176b50"}}>
           <div style={{display:"flex",justifyContent:"space-between",gap:16,flexWrap:"wrap",alignItems:"center"}}><div><div className="guide-kicker">COVERWISE PAPER SCORE</div><h2 style={{fontFamily:"Georgia",fontSize:23,marginTop:6}}>How does it look on paper?</h2><p style={{fontSize:12,color:"#718080",maxWidth:560,lineHeight:1.6}}>This score uses only information CoverWise can analyse from supplied records and market research. It does not judge unseen physical condition.</p></div><div style={{background:"#102f29",color:"#fff",borderRadius:16,padding:"14px 22px",minWidth:118,textAlign:"center"}}><div style={{fontSize:35,fontWeight:900}}>{paperScore.score===null?"—":paperScore.score}<span style={{fontSize:15,color:"#b8d8c8"}}>/100</span></div><div style={{fontSize:10,fontWeight:800,letterSpacing:".1em",color:"#b8d8c8"}}>PAPER SCORE</div></div></div>
           <div style={{display:"grid",gridTemplateColumns:"repeat(auto-fit,minmax(150px,1fr))",gap:9,marginTop:16}}>{paperScore.categories.map(c=><div key={c.label} style={{background:"#f5f8f6",borderRadius:10,padding:11}}><div style={{display:"flex",justifyContent:"space-between",fontSize:11,fontWeight:800}}><span>{c.label}</span><span>{c.score}/100</span></div><div style={{height:6,background:"#e0e8e2",borderRadius:9,marginTop:7,overflow:"hidden"}}><div style={{height:"100%",width:c.score+"%",background:c.score>=75?"#21834b":c.score>=50?"#d18b22":"#c43d35"}}/></div></div>)}</div>
           <p style={{fontSize:11,color:"#718080",marginTop:12}}>Data coverage: {paperScore.coverage}% of the score categories available. {paperScore.note}</p>
@@ -189,6 +199,34 @@ export default function GuidePage() {
           </div>
           <p style={{fontSize:11,color:"#718080",marginTop:12}}>These are database results supplied by VDG. A clean database result does not guarantee the vehicle is free from undisclosed history or physical defects.</p>
         </section>}
+        <section className="check-item damage-report-card" id="report-damage">
+          <div className="guide-kicker">VEHICLE CONDITION MAP</div>
+          <h2 style={{fontFamily:"Georgia",fontSize:23,marginTop:6}}>Recorded damage and condition</h2>
+          <p className="damage-intro">This diagram only highlights areas when the supplied vehicle records identify the affected location. A clean-looking diagram is not proof that the vehicle has never been damaged.</p>
+          <div className="damage-map-layout">
+            <div className="damage-car-outline">
+              <svg viewBox="0 0 260 440" role="img" aria-label="Top-down vehicle body panel diagram">
+                <path d="M78 24 Q130 4 182 24 L201 76 L214 135 L214 305 L201 365 L182 416 Q130 436 78 416 L59 365 L46 305 L46 135 L59 76Z" fill="#eef2ef" stroke="#82948a" strokeWidth="3"/>
+                <path d="M78 55 Q130 38 182 55 L193 104 L67 104Z" fill="#dfe7e2" stroke="#9aa99f" strokeWidth="2"/>
+                <path d="M67 112 L193 112 L198 170 L62 170Z" fill="#e7ede9" stroke="#9aa99f" strokeWidth="2"/>
+                <path d="M62 178 L198 178 L198 258 L62 258Z" fill="#e7ede9" stroke="#9aa99f" strokeWidth="2"/>
+                <path d="M62 266 L198 266 L193 324 L67 324Z" fill="#e7ede9" stroke="#9aa99f" strokeWidth="2"/>
+                <path d="M78 332 L182 332 L193 385 Q130 403 67 385Z" fill="#dfe7e2" stroke="#9aa99f" strokeWidth="2"/>
+                <path d="M46 135 L62 135 L62 305 L46 305Z M198 135 L214 135 L214 305 L198 305Z" fill="#dce5df" stroke="#9aa99f" strokeWidth="2"/>
+                <path d="M83 119 L177 119 L184 163 L76 163Z M76 274 L184 274 L177 317 L83 317Z" fill="#cbd8d0" stroke="#9aa99f" strokeWidth="2"/>
+                <text x="130" y="222" textAnchor="middle" fill="#61766b" fontSize="11" fontWeight="700">ROOF</text>
+                <text x="130" y="92" textAnchor="middle" fill="#61766b" fontSize="9">BONNET</text>
+                <text x="130" y="360" textAnchor="middle" fill="#61766b" fontSize="9">BOOT</text>
+              </svg>
+            </div>
+            <div className="damage-map-status">
+              <span className="damage-status-unavailable">DAMAGE DATA NOT AVAILABLE</span>
+              <h3>No panel-level damage records supplied</h3>
+              <p>CoverWise has not received records identifying specific damaged panels for this vehicle. The diagram is therefore neutral rather than green.</p>
+              <div className="damage-legend"><span><i className="damage-dot recorded"/> Recorded damage</span><span><i className="damage-dot unclear"/> Not reported / unavailable</span><span><i className="damage-dot clear"/> No damage recorded (only when provider confirms)</span></div>
+            </div>
+          </div>
+        </section>
         {intelligence ? <>
           <div className="guide-kicker" style={{marginTop:30}}>MODEL-SPECIFIC RESEARCH · {intelligence.status.toUpperCase()}</div>
           <section className="check-item" style={{marginTop:12}}>
@@ -246,7 +284,7 @@ export default function GuidePage() {
           {intelligence.limitations.length>0&&<section className="check-item" style={{marginTop:22}}><h3 style={{fontSize:14}}><AlertTriangle size={15} style={{display:"inline",verticalAlign:"middle"}}/> Research limitations</h3><ul style={{paddingLeft:20,fontSize:11,lineHeight:1.7}}>{intelligence.limitations.map((x,i)=><li key={i}>{x}</li>)}</ul></section>}
           <section style={{marginTop:24}}><h2 style={{fontFamily:"Georgia",fontSize:23}}>Research sources</h2><div style={{display:"grid",gap:8}}>{intelligence.sources.map((source,i)=><a key={i} href={source.url} target="_blank" rel="noreferrer" style={{fontSize:11,color:"#1d6a58",display:"flex",gap:7,alignItems:"center"}}>{source.title} <ExternalLink size={12}/></a>)}</div><small style={{color:"#718080"}}>Research generated {new Date(intelligence.researchedAt).toLocaleDateString("en-GB")}. Verify important details independently.</small></section>
         </> : <section className="check-item" style={{marginTop:20}}><h2 style={{fontFamily:"Georgia",fontSize:22}}>{vehicle.intelligenceStatus === "failed" ? "AI research needs attention" : "Vehicle research in progress"}</h2><p style={{fontSize:13,lineHeight:1.6}}>{vehicle.intelligenceStatus === "failed" ? "The AI research request did not complete. Your vehicle details are saved, and you can retry without creating another lookup." : "Your report is ready. CoverWise is researching this exact vehicle configuration now. This section will update automatically when the research is complete."}</p>{researchError && <p className="error">{researchError}</p>}<button type="button" className="save-btn" disabled={researchBusy || vehicle.intelligenceStatus === "pending"} onClick={retryResearch}>{researchBusy ? "Researching vehicle…" : vehicle.intelligenceStatus === "pending" ? "Research running…" : "Retry AI research"}</button><p style={{fontSize:11,color:"#718080"}}>Do not treat the generic inspection checklist as a substitute for vehicle-specific research.</p></section>}
-        <div style={{borderTop:"1px solid #e5ebe7",marginTop:35,paddingTop:28}}>
+        <div id="inspection-checklist" style={{borderTop:"1px solid #e5ebe7",marginTop:35,paddingTop:28,scrollMarginTop:150}}>
           <div className="guide-kicker">YOUR OWN INSPECTION</div>
           <div className="guide-heading"><div><h1>{section.title}</h1><p>{section.subtitle}</p></div><div className="step-count">{index+1}<span>/{sections.length}</span></div></div>
           <div className="checklist-heading"><h2>Inspection checklist</h2><span>{section.items.filter((_,j)=>answers[section.id+"-"+j]?.status).length} of {section.items.length} recorded</span></div>
