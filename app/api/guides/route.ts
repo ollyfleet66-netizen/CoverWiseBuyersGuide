@@ -44,8 +44,6 @@ function getVehicleSummary(data: Record<string, unknown>) {
   };
 }
 export async function POST(req: NextRequest) {
-  const adminKey = process.env.GUIDE_ADMIN_KEY;
-  if (!adminKey || req.headers.get("x-guide-admin-key") !== adminKey) return NextResponse.json({ error: "Invalid admin key." }, { status: 401 });
   const parsed = schema.safeParse(await req.json().catch(() => null));
   if (!parsed.success) return NextResponse.json({ error: "Enter a registration, seller asking price and valid vehicle details." }, { status: 400 });
   const { registration, price, buyerDescription, vehicleData } = parsed.data;
