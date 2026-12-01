@@ -3,6 +3,7 @@ export const runtime="nodejs";
 function normalise(k:string){return k.toLowerCase().replace(/[^a-z0-9]/g,"");}
 function findValue(v:any,names:string[],depth=0):string{if(depth>12||!v||typeof v!=="object")return"";const wanted=new Set(names.map(normalise));for(const [k,x] of Object.entries(v)){if(wanted.has(normalise(k))&&(typeof x==="string"||typeof x==="number")){const s=String(x).trim();if(s&&s!=="0"&&s.toLowerCase()!=="null")return s;}}for(const x of Object.values(v)){const s=findValue(x,names,depth+1);if(s)return s;}return"";}
 export async function POST(req:NextRequest){
+ const admin=process.env.GUIDE_ADMIN_KEY;if(!admin||req.headers.get("x-guide-admin-key")!==admin)return NextResponse.json({error:"Invalid password."},{status:401});
  const key=process.env.COVERWISE_API_KEY;if(!key)return NextResponse.json({error:"Vehicle identification is not configured. Add COVERWISE_API_KEY in Vercel."},{status:503});
  const body=await req.json().catch(()=>null);const registration=typeof body?.registration==="string"?body.registration.toUpperCase().replace(/\s+/g,""):"";
  if(!/^[A-Z0-9]{2,8}$/.test(registration))return NextResponse.json({error:"Enter a valid UK registration."},{status:400});
