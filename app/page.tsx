@@ -15,10 +15,23 @@ export default function Home() {
   const [url, setUrl] = useState("");
   const [error, setError] = useState("");
 
-  function continueToPackages(e: React.FormEvent<HTMLFormElement>) {
+  async function continueToPackages(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault();
     setError("");
-    setStage("packages");
+    setBusy(true);
+    try {
+      const response = await fetch("/api/validate-preview-password", {
+        method: "POST",
+        headers: { "x-guide-admin-key": password },
+      });
+      const result = await response.json();
+      if (!response.ok) throw new Error(result.error || "Password validation failed.");
+      setStage("packages");
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Unable to validate password. Please try again.");
+    } finally {
+      setBusy(false);
+    }
   }
 
   async function createBuyerGuide() {
@@ -120,9 +133,10 @@ export default function Home() {
                   placeholder="Paste the seller’s advert description here, if available…"
                 />
               </label>
-              <button className="cw-primary" type="submit">
-                Continue to packages <ArrowRight size={17} />
+              <button className="cw-primary" type="submit" disabled={busy}>
+                {busy ? "Checking password…" : "Continue to packages"} {!busy && <ArrowRight size={17} />}
               </button>
+              {error && <p className="cw-error" role="alert">{error}</p>}
               <p className="cw-footnote"><ShieldCheck size={14} /> Your advert description is optional and will be treated as seller-provided information, not verified fact.</p>
             </form>
           </>
