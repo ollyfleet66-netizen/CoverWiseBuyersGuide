@@ -1,28 +1,90 @@
 "use client";
 import {useEffect,useState} from "react";
 import {useParams} from "next/navigation";
-import {ShieldCheck,CheckCircle2,ChevronLeft,ChevronRight,Save,Printer,ExternalLink} from "lucide-react";
-import {sections} from "@/lib/sections";
-type Answer={status:"pass"|"attention"|"fail"|"na";note:string};type Answers=Record<string,Answer>;
+import {CheckCircle2,Printer,ExternalLink,Copy,RefreshCw} from "lucide-react";
+
+type AnyRecord=Record<string,any>;
+function ReportCard({title,eyebrow,children}:{title:string;eyebrow?:string;children:React.ReactNode}){
+ return <section className="cw-report-card"><div className="cw-card-eyebrow">{eyebrow||"COVERWISE REPORT"}</div><h2>{title}</h2><div className="cw-card-content">{children}</div></section>;
+}
+function DataStatus({children="No data shown"}:{children?:React.ReactNode}){
+ return <p className="cw-empty-state">{children}</p>;
+}
 export default function GuidePage(){
- const {token}=useParams<{token:string}>();const [vehicle,setVehicle]=useState<Record<string,any>>({});const [answers,setAnswers]=useState<Answers>({});const [index,setIndex]=useState(0);const [loading,setLoading]=useState(true);const [error,setError]=useState("");const [saved,setSaved]=useState(false);const [retrying,setRetrying]=useState(false);
- useEffect(()=>{fetch("/api/guides/"+token).then(async r=>{const d=await r.json();if(!r.ok)throw new Error(d.error);setVehicle(d.vehicle||{});setAnswers(d.answers||{});}).catch(e=>setError(e.message)).finally(()=>setLoading(false));},[token]);
- useEffect(()=>{if(loading||vehicle.intelligenceStatus!=="pending")return;const t=window.setInterval(async()=>{try{const r=await fetch("/api/guides/"+token);if(!r.ok)return;const d=await r.json();if(["complete","failed"].includes(d.vehicle?.intelligenceStatus)){setVehicle(d.vehicle);window.clearInterval(t);}}catch{}},5000);return()=>window.clearInterval(t);},[loading,vehicle.intelligenceStatus,token]);
- const section=sections[index];const total=sections.reduce((n,s)=>n+s.items.length,0);const done=Object.values(answers).filter(a=>a?.status&&a.status!=="na").length;
- function update(k:string,p:Partial<Answer>){setAnswers(o=>({...o,[k]:{status:o[k]?.status||"na",note:o[k]?.note||"",...p}}));setSaved(false);}
- async function retryResearch(){setRetrying(true);try{const r=await fetch("/api/guides/"+token,{method:"POST"});const d=await r.json();if(!r.ok)throw new Error(d.error||"Research could not be restarted.");setVehicle(v=>({...v,intelligenceStatus:d.status||"pending",intelligenceError:null}));}catch(e){setVehicle(v=>({...v,intelligenceStatus:"failed",intelligenceError:e instanceof Error?e.message:"Research could not be restarted."}));}finally{setRetrying(false);}}
- async function save(){const r=await fetch("/api/guides/"+token,{method:"PATCH",headers:{"content-type":"application/json"},body:JSON.stringify({answers})});if(r.ok)setSaved(true);}
- useEffect(()=>{if(loading||error)return;const t=setTimeout(()=>{fetch("/api/guides/"+token,{method:"PATCH",headers:{"content-type":"application/json"},body:JSON.stringify({answers})}).then(r=>{if(r.ok)setSaved(true);}).catch(()=>{});},1000);return()=>clearTimeout(t);},[answers,token,loading,error]);
+ const {token}=useParams<{token:string}>();
+ const [vehicle,setVehicle]=useState<AnyRecord>({});
+ const [loading,setLoading]=useState(true);
+ const [error,setError]=useState("");
+ const [retrying,setRetrying]=useState(false);
+ const [copied,setCopied]=useState<number|null>(null);
+ async function load(){
+  const r=await fetch("/api/guides/"+token,{cache:"no-store"});
+  const d=await r.json();
+  if(!r.ok)throw new Error(d.error||"Guide could not be loaded.");
+  setVehicle(d.vehicle||{});
+ }
+ useEffect(()=>{load().catch(e=>setError(e.message)).finally(()=>setLoading(false));},[token]);
+ useEffect(()=>{
+  if(loading||vehicle.intelligenceStatus!=="pending")return;
+  const t=window.setInterval(()=>{load().catch(()=>{});},5000);
+  return()=>window.clearInterval(t);
+ },[loading,vehicle.intelligenceStatus,token]);
+ async function retryResearch(){
+  setRetrying(true);
+  try{const r=await fetch("/api/guides/"+token,{method:"POST"});const d=await r.json();if(!r.ok)throw new Error(d.error||"Research could not be restarted.");setVehicle(v=>({...v,intelligenceStatus:d.status||"pending",intelligenceError:null}));}
+  catch(e){setVehicle(v=>({...v,intelligenceStatus:"failed",intelligenceError:e instanceof Error?e.message:"Research could not be restarted."}));}
+  finally{setRetrying(false);}
+ }
+ async function copyQuestion(q:string,i:number){
+  try{await navigator.clipboard.writeText(q);setCopied(i);window.setTimeout(()=>setCopied(null),1800);}
+  catch{setCopied(null);}
+ }
  if(loading)return <div className="loading-screen">Preparing your Buyer's Safety Guide…</div>;
  if(error)return <div className="loading-screen"><div className="error-panel"><h2>Guide unavailable</h2><p>{error}</p><a href="/">Return to CoverWise</a></div></div>;
- const intel=vehicle.intelligence;const price=Number(vehicle.price||0).toLocaleString("en-GB",{style:"currency",currency:"GBP",maximumFractionDigits:0});
- return <main className="guide-shell"><header className="topbar"><a className="brand" href="/"><span className="brand-mark">C</span><span>coverwise<span className="brand-dot">.</span></span></a><div className="save-state">{saved?<><CheckCircle2 size={15}/> Saved</>:<><Save size={15}/> Auto-saving</>}</div></header><div className="guide-content">
- <div className="guide-report-nav"><span className="guide-report-nav-label">YOUR GUIDE</span><nav className="section-nav">{sections.map((s,i)=><button key={s.id} className={i===index?"active":""} onClick={()=>setIndex(i)}><span className="nav-number">{i+1}</span><span>{s.title}</span></button>)}</nav><button className="export-btn" onClick={()=>window.print()}><Printer size={14}/> Print</button></div>
- <section className="vehicle-hero"><div className="vehicle-hero-copy"><div className="guide-kicker">COVERWISE · BUYER'S SAFETY GUIDE</div><h1>{[vehicle.year,vehicle.make,vehicle.model].filter(Boolean).join(" ")||"Vehicle guide"}</h1><p>{[vehicle.registration,vehicle.engine,vehicle.fuel,vehicle.transmission].filter(Boolean).join(" · ")}</p><div className="vehicle-hero-price"><span>SELLER'S ASKING PRICE</span><strong>{price}</strong></div><small>Research and inspection guidance only. This is not a vehicle history check, mechanical diagnosis or guarantee.</small></div><div className="vehicle-hero-art"><span>BUY SMARTER · BUY SAFER</span><div style={{fontSize:90}}>🚘</div><span>{vehicle.colour||"VEHICLE-SPECIFIC GUIDE"}</span></div></section>
- <section className="check-item"><div className="guide-kicker">VEHICLE DETAILS</div><div className="identity-grid">{[["Vehicle",[vehicle.year,vehicle.make,vehicle.model].filter(Boolean).join(" ")],["Registration",vehicle.registration],["Engine / fuel",[vehicle.engine,vehicle.fuel].filter(Boolean).join(" · ")],["Transmission",vehicle.transmission],["Asking price",price]].map(([k,v])=><div key={k}><small>{k}</small><b>{v||"Not supplied"}</b></div>)}</div></section>
- {vehicle.buyerDescription&&<section className="check-item buyer-context"><div className="context-tag">BUYER-SUPPLIED INFORMATION · UNVERIFIED</div><h2 className="report-section-title">What the seller has reportedly told you</h2><p>{vehicle.buyerDescription}</p><small>These statements are not independently verified. The guide identifies evidence to request.</small></section>}
- <section className="research-section"><div className="guide-kicker">AI VEHICLE RESEARCH</div><h2 className="report-section-title">Understand this vehicle before viewing</h2>{intel?<><p className="research-overview">{intel.overview}</p><h3>What owners value</h3><ul>{(intel.strengths||[]).map((x:string,i:number)=><li key={i}>{x}</li>)}</ul><h3>Known model-specific issues</h3>{(intel.knownIssues||[]).map((x:any,i:number)=><article className="check-item" key={i}><b>{x.title}</b><p>{x.appliesTo}</p><p><b>Symptoms to look for:</b> {x.symptoms}</p><p><b>Buyer check:</b> {x.buyerCheck}</p><small>Evidence: {x.evidenceLevel} · {x.consequence}</small></article>)}{(intel.buyerContextAnalysis||[]).length>0&&<><h3>Seller information considered in this guide</h3>{intel.buyerContextAnalysis.map((x:any,i:number)=><article className="check-item" key={i}><div className="context-tag">UNVERIFIED CLAIM</div><b>{x.suppliedClaim}</b><p>{x.relevance}</p><p><b>Evidence to request:</b> {x.evidenceToRequest}</p><p>{x.reportImpact}</p></article>)}</>}<h3>Questions for the seller</h3><ol>{(intel.sellerQuestions||[]).map((x:string,i:number)=><li key={i}>{x}</li>)}</ol><h3>Negotiation considerations</h3><ul>{(intel.negotiationPoints||[]).map((x:string,i:number)=><li key={i}>{x}</li>)}</ul><h3>Research sources</h3><div className="source-list">{(intel.sources||[]).map((x:any,i:number)=><a key={i} href={x.url} target="_blank" rel="noreferrer">{x.title} <ExternalLink size={13}/></a>)}</div><small>Research generated {new Date(intel.researchedAt).toLocaleDateString("en-GB")}. General research does not prove the condition of this individual vehicle.</small></>:<article className="check-item"><h3>{vehicle.intelligenceStatus==="failed"?"Research needs attention":"Research in progress"}</h3><p>{vehicle.intelligenceStatus==="failed"?(vehicle.intelligenceError||"Research did not complete."):"CoverWise is researching this vehicle configuration."}</p>{vehicle.intelligenceStatus==="failed"&&<button className="save-btn" onClick={retryResearch} disabled={retrying}>{retrying?"Retrying research…":"Retry AI research"}</button>}</article>}</section>
- <section className="research-section"><div className="guide-kicker">YOUR VIEWING CHECKLIST</div><div className="guide-heading"><div><h1>{section.title}</h1><p>{section.subtitle}</p></div><div className="step-count">{index+1}<span>/{sections.length}</span></div></div><div className="checklist-heading"><h2>Inspection points</h2><span>{section.items.filter((_,j)=>answers[section.id+"-"+j]?.status&&answers[section.id+"-"+j]?.status!=="na").length} / {section.items.length} recorded</span></div><div className="check-list">{section.items.map((item,j)=>{const k=section.id+"-"+j;const a=answers[k]||{status:"na",note:""};return <article className="check-item" key={k}><div className="check-title"><span>{j+1}</span><b>{item}</b></div><div className="status-options">{(["pass","attention","fail","na"] as const).map(st=><button key={st} className={"status "+st+(a.status===st&&answers[k]?" selected":"")} onClick={()=>update(k,{status:st})}>{st==="pass"?"Good":st==="attention"?"Check":st==="fail"?"Issue":"N/A"}</button>)}</div><textarea placeholder="Record what you actually observed…" value={a.note} onChange={e=>update(k,{note:e.target.value})}/></article>})}</div><div className="guide-actions"><button className="back-btn" disabled={index===0} onClick={()=>setIndex(i=>i-1)}><ChevronLeft size={16}/> Previous</button><button className="save-btn" onClick={save}><Save size={15}/> Save progress</button><button className="next-btn" onClick={()=>{save();setIndex(i=>Math.min(sections.length-1,i+1));}}>{index===sections.length-1?"Review complete":"Next section"} <ChevronRight size={16}/></button></div><div className="guide-disclaimer"><ShieldCheck size={16}/> Practical viewing aid only. For safety, leave complex checks to a qualified independent inspector.</div></section>
- <section className="check-item"><h2 className="report-section-title">Research limitations</h2>{(intel?.limitations||[]).map((x:string,i:number)=><p key={i}>{x}</p>)}<p className="muted-copy">This product does not include HPI, finance, stolen, write-off, MOT-history or mileage checks.</p></section><p className="guide-disclaimer">{done} of {total} inspection points recorded. Your notes are saved to this private guide.</p>
- </div></main>;
+ const intel=vehicle.intelligence;
+ const price=Number(vehicle.price||0).toLocaleString("en-GB",{style:"currency",currency:"GBP",maximumFractionDigits:0});
+ const vehicleName=[vehicle.year,vehicle.make,vehicle.model].filter(Boolean).join(" ")||"Vehicle guide";
+ const questions=(intel?.sellerQuestions||[]).slice(0,5);
+ const issues=(intel?.knownIssues||[]).slice(0,5);
+ const sources=(intel?.sources||[]).filter((s:any)=>s?.url).slice(0,15);
+ return <main className="guide-shell cw-new-report">
+  <header className="topbar"><a className="brand" href="/"><span className="brand-mark">C</span><span>coverwise<span className="brand-dot">.</span></span></a><div className="save-state"><CheckCircle2 size={15}/> Private guide</div></header>
+  <div className="guide-content cw-report-content">
+   <div className="cw-report-toolbar"><span>YOUR BUYER'S SAFETY GUIDE</span><button className="export-btn" onClick={()=>window.print()}><Printer size={14}/> Print / save PDF</button></div>
+   <section className="vehicle-hero cw-vehicle-hero">
+    <div className="vehicle-hero-copy"><div className="guide-kicker">COVERWISE · BUYER'S SAFETY GUIDE</div><h1>{vehicleName}</h1><p>{[vehicle.registration,vehicle.engine,vehicle.fuel,vehicle.transmission].filter(Boolean).join(" · ")}</p><div className="vehicle-hero-price"><span>SELLER'S ASKING PRICE</span><strong>{price}</strong></div><small>Independent buying guidance based on the information available. It is not a mechanical inspection or guarantee.</small></div>
+    <div className="vehicle-hero-art"><span>BUY SMARTER · BUY SAFER</span><div style={{fontSize:90}}>🚘</div><span>{vehicle.colour||"VEHICLE OVERVIEW"}</span></div>
+   </section>
+   <ReportCard title="Vehicle overview" eyebrow="01 · CONFIRMED VEHICLE DETAILS">
+    <div className="cw-detail-grid">{[["Vehicle",vehicleName],["Registration",vehicle.registration],["Engine",vehicle.engine],["Fuel",vehicle.fuel],["Transmission",vehicle.transmission],["Body type",vehicle.bodyType],["Colour",vehicle.colour],["First registered",vehicle.firstRegistrationDate],["Asking price",price]].map(([k,v])=><div className="cw-detail-cell" key={k}><span>{k}</span><strong>{v||"No data shown"}</strong></div>)}</div>
+   </ReportCard>
+   <ReportCard title="MOT history" eyebrow="02 · OFFICIAL TEST RECORDS"><DataStatus>No MOT data shown. MOT history integration is the next development stage.</DataStatus></ReportCard>
+   <ReportCard title="MOT mileage history" eyebrow="03 · RECORDED TEST MILEAGES"><DataStatus>No MOT mileage data shown. The mileage graph will appear when test readings are connected.</DataStatus></ReportCard>
+   <ReportCard title="Tax status" eyebrow="04 · DVLA STATUS"><DataStatus>No tax data shown. Tax status integration is not yet connected.</DataStatus></ReportCard>
+   <ReportCard title="Vehicle recalls" eyebrow="05 · SAFETY RECALL INFORMATION"><DataStatus>No recall data shown. This does not mean the vehicle has no outstanding recalls.</DataStatus></ReportCard>
+   {vehicle.buyerDescription&&<ReportCard title="Information supplied with the advert" eyebrow="BUYER-SUPPLIED · NOT VERIFIED"><p>{vehicle.buyerDescription}</p><p className="cw-muted">This is supplied information, not independently verified fact.</p></ReportCard>}
+   <ReportCard title="Common issues to understand" eyebrow="06 · MODEL-SPECIFIC RESEARCH">
+    {intel? <>{issues.length?issues.map((x:any,i:number)=><article className="cw-info-box" key={i}><h3>{i+1}. {x.title}</h3><p>{x.appliesTo}</p><div className="cw-info-sub"><b>What to look for</b><p>{x.symptoms}</p></div><div className="cw-info-sub"><b>Buyer check</b><p>{x.buyerCheck}</p></div><div className="cw-info-meta">Evidence: {x.evidenceLevel} · Potential consequence: {x.consequence}</div></article>):<DataStatus>No supported model-specific issues identified in this research.</>}</>:<DataStatus>{vehicle.intelligenceStatus==="failed"?"AI research needs attention.":"AI vehicle research is in progress."}</DataStatus>}
+    {vehicle.intelligenceStatus==="failed"&&<button className="save-btn" onClick={retryResearch} disabled={retrying}><RefreshCw size={14}/>{retrying?"Retrying…":"Retry AI research"}</button>}
+   </ReportCard>
+   <ReportCard title="The good points" eyebrow="07 · VEHICLE STRENGTHS">
+    {intel?.strengths?.length?<ul className="cw-short-list">{intel.strengths.slice(0,5).map((x:string,i:number)=><li key={i}>{x}</li>)}</ul>:<DataStatus>No researched strengths shown yet.</DataStatus>}
+   </ReportCard>
+   <ReportCard title="Issues recorded on this vehicle" eyebrow="08 · VEHICLE-SPECIFIC EVIDENCE">
+    <DataStatus>No vehicle-specific MOT findings shown. This section will only include genuine recorded advisories or failures once MOT data is connected.</DataStatus>
+   </ReportCard>
+   <ReportCard title="Questions to ask the seller" eyebrow="09 · COPY-READY QUESTIONS">
+    {questions.length?questions.map((q:string,i:number)=><div className="cw-question-box" key={i}><span>{i+1}</span><p>{q}</p><button onClick={()=>copyQuestion(q,i)}><Copy size={14}/>{copied===i?"Copied":"Copy"}</button></div>):<DataStatus>No seller questions generated yet.</DataStatus>}
+   </ReportCard>
+   <ReportCard title="Negotiation considerations" eyebrow="10 · PRICE AND NEGOTIATION">
+    {intel?.negotiationPoints?.length?<><p className="cw-section-intro">Keep the discussion calm, factual and supported by evidence. Ask about each point before making an offer.</p><ul className="cw-short-list">{intel.negotiationPoints.slice(0,5).map((x:string,i:number)=><li key={i}>{x}</li>)}</ul></>:<DataStatus>Negotiation guidance has not been generated yet.</DataStatus>}
+    <div className="cw-info-box cw-negotiation-placeholder"><h3>Snag list and adjusted target price</h3><p>A priced snag list, repair allowances and a reasoned target offer will be added in the negotiation development stage. No repair costs or target price are being assumed at this stage.</p></div>
+   </ReportCard>
+   <ReportCard title="Additional links and research sources" eyebrow="11 · SOURCES">
+    {sources.length?<div className="cw-source-list">{sources.map((s:any,i:number)=><a key={i} href={s.url} target="_blank" rel="noreferrer"><span>{s.title||"Research source"}</span><ExternalLink size={15}/></a>)}</div>:<DataStatus>No additional links shown.</DataStatus>}
+    {intel?.researchedAt&&<p className="cw-muted">Research generated {new Date(intel.researchedAt).toLocaleDateString("en-GB")}.</p>}
+   </ReportCard>
+   <div className="cw-report-footnote"><b>Important:</b> A missing data result is not a clean result. General model research does not diagnose this individual vehicle. Have safety-critical concerns checked by a qualified specialist.</div>
+  </div>
+ </main>;
 }
