@@ -90,7 +90,7 @@ export default function Home() {
                 />
               </label>
               <label>
-                Vehicle registration <span className="cw-required">*</span>
+                <span>Vehicle registration <span className="cw-required">*</span></span>
                 <input
                   value={registration}
                   onChange={(e) => setRegistration(e.target.value.toUpperCase())}
@@ -101,7 +101,7 @@ export default function Home() {
                 />
               </label>
               <label>
-                Seller’s asking price (£) <span className="cw-required">*</span>
+                <span>Seller’s asking price (£) <span className="cw-required">*</span></span>
                 <input
                   value={price}
                   onChange={(e) => setPrice(e.target.value)}
