@@ -64,7 +64,23 @@ export default function GuidePage(){
    <ReportCard title="Vehicle recalls" eyebrow="05 · SAFETY RECALL INFORMATION"><DataStatus>No recall data shown. This does not mean the vehicle has no outstanding recalls.</DataStatus></ReportCard>
    {vehicle.buyerDescription&&<ReportCard title="Information supplied with the advert" eyebrow="BUYER-SUPPLIED · NOT VERIFIED"><p>{vehicle.buyerDescription}</p><p className="cw-muted">This is supplied information, not independently verified fact.</p></ReportCard>}
    <ReportCard title="Common issues to understand" eyebrow="06 · MODEL-SPECIFIC RESEARCH">
-    {intel? <>{issues.length?issues.map((x:any,i:number)=><article className="cw-info-box" key={i}><h3>{i+1}. {x.title}</h3><p>{x.appliesTo}</p><div className="cw-info-sub"><b>What to look for</b><p>{x.symptoms}</p></div><div className="cw-info-sub"><b>Buyer check</b><p>{x.buyerCheck}</p></div><div className="cw-info-meta">Evidence: {x.evidenceLevel} · Potential consequence: {x.consequence}</div></article>):<DataStatus>No supported model-specific issues identified in this research.</>}</>:<DataStatus>{vehicle.intelligenceStatus==="failed"?"AI research needs attention.":"AI vehicle research is in progress."}</DataStatus>}
+    {intel ? (
+     issues.length ? (
+      issues.map((x:any,i:number)=>(
+       <article className="cw-info-box" key={i}>
+        <h3>{i+1}. {x.title}</h3>
+        <p>{x.appliesTo}</p>
+        <div className="cw-info-sub"><b>What to look for</b><p>{x.symptoms}</p></div>
+        <div className="cw-info-sub"><b>Buyer check</b><p>{x.buyerCheck}</p></div>
+        <div className="cw-info-meta">Evidence: {x.evidenceLevel} · Potential consequence: {x.consequence}</div>
+       </article>
+      ))
+     ) : (
+      <DataStatus>No supported model-specific issues identified in this research.</DataStatus>
+     )
+    ) : (
+     <DataStatus>{vehicle.intelligenceStatus==="failed" ? "AI research needs attention." : "AI vehicle research is in progress."}</DataStatus>
+    )}
     {vehicle.intelligenceStatus==="failed"&&<button className="save-btn" onClick={retryResearch} disabled={retrying}><RefreshCw size={14}/>{retrying?"Retrying…":"Retry AI research"}</button>}
    </ReportCard>
    <ReportCard title="The good points" eyebrow="07 · VEHICLE STRENGTHS">
