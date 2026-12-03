@@ -208,3 +208,24 @@
 .cw-mileage-points span{font-size:11px;color:#7b8981}
 .cw-mileage-points b{color:#29483a}
 @media(max-width:650px){.cw-mot-test-head{gap:8px}.cw-mot-test-head strong{font-size:10px;padding:5px 7px}.cw-mileage-points{grid-template-columns:1fr}}
+
+
+/* Buyer snag list */
+.cw-snag-panel{background:#fff}
+.cw-snag-heading{display:flex;justify-content:space-between;align-items:flex-start;gap:14px}
+.cw-snag-heading h3{margin:0 0 6px;font:700 19px Arial,Helvetica,sans-serif;color:#20372f}
+.cw-snag-heading p{font-size:13px!important;color:#718078;margin:0 0 13px!important}
+.cw-snag-heading>span{flex:none;border-radius:20px;background:#edf3ee;color:#28644f;padding:5px 9px;font-size:11px;font-weight:800}
+.cw-snag-entry{display:flex;gap:9px;margin:6px 0 13px}
+.cw-snag-entry input{flex:1;min-width:0;border:1px solid #dfe7e1;border-radius:7px;background:#fbfcfa;padding:12px 13px;font:14px Arial,Helvetica,sans-serif;color:#20372f}
+.cw-snag-entry input:focus{outline:2px solid rgba(29,106,88,.18);border-color:#1d6a58}
+.cw-snag-entry button,.cw-snag-save-row .save-btn{border:0;border-radius:7px;background:#1d6a58;color:#fff;padding:11px 15px;font-size:12px;font-weight:800}
+.cw-snag-entry button:disabled,.cw-snag-save-row button:disabled{opacity:.55;cursor:not-allowed}
+.cw-snag-list{list-style:none;padding:0;margin:0;display:grid;gap:8px}
+.cw-snag-list li{display:flex;align-items:center;justify-content:space-between;gap:12px;border:1px solid #e3eae5;background:#fbfcfb;border-radius:8px;padding:10px 12px}
+.cw-snag-list li span{font-size:13px;color:#40534b;overflow-wrap:anywhere}
+.cw-snag-list li button{flex:none;border:1px solid #e4d9d7;background:#fff;color:#a1443d;border-radius:6px;padding:6px 9px;font-size:11px;font-weight:700}
+.cw-snag-empty{font-size:13px!important;color:#89958f!important;background:#f6f8f6;border-radius:8px;padding:12px 14px}
+.cw-snag-save-row{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin-top:14px}
+.cw-snag-save-row>span{font-size:11px;color:#718078}
+@media(max-width:650px){.cw-snag-entry{flex-direction:column}.cw-snag-entry button{min-height:42px}.cw-snag-list li{align-items:flex-start}}
