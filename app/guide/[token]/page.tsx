@@ -252,10 +252,12 @@ export default function GuidePage(){
       issues.map((x:any,i:number)=>(
        <article className="cw-info-box" key={i}>
         <h3>{i+1}. {x.title}</h3>
+        <div className="cw-issue-priority"><span className={"cw-severity cw-severity-"+(x.severity||"low")}>{(x.severity||"low").toUpperCase()} PRIORITY</span><span>{x.priorityReason||"Priority based on available model research"}</span></div>
         <p>{x.appliesTo}</p>
+        <div className="cw-info-sub"><b>Age & mileage relevance</b><p>{x.ageMileageRelevance||"Not specifically assessed from the available age and mileage data."}</p></div>
         <div className="cw-info-sub"><b>What to look for</b><p>{x.symptoms}</p></div>
         <div className="cw-info-sub"><b>Buyer check</b><p>{x.buyerCheck}</p></div>
-        <div className="cw-info-meta">Evidence: {x.evidenceLevel} · Potential consequence: {x.consequence}</div>
+        <div className="cw-info-meta">Evidence level: {x.evidenceLevel==="technical"?"Technical / manufacturer evidence":x.evidenceLevel==="repeated"?"Repeated specialist or owner reports":"Anecdotal reports"} · Potential consequence: {x.consequence}</div>
        </article>
       ))
      ) : (
