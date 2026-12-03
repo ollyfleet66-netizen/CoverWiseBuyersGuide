@@ -247,34 +247,30 @@ export default function GuidePage(){
    </ReportCard>
    {vehicle.buyerDescription&&<ReportCard title="Information supplied with the advert" eyebrow="BUYER-SUPPLIED · NOT VERIFIED"><p>{vehicle.buyerDescription}</p><p className="cw-muted">This is supplied information, not independently verified fact.</p></ReportCard>}
    {intel?.buyerContextAnalysis?.length>0&&<ReportCard title="Advert claims to verify" description="Seller or advert statements that need evidence before you rely on them." eyebrow="BUYER-SUPPLIED · EVIDENCE TO REQUEST">
-    <p className="cw-section-intro">These points come from the advert or information supplied by the buyer. They have not been independently verified.</p>
-    {intel.buyerContextAnalysis.slice(0,5).map((item:any,i:number)=><article className="cw-info-box" key={i}>
-     <h3>{i+1}. {item.suppliedClaim}</h3>
-     <div className="cw-info-sub"><b>Why it matters</b><p>{item.relevance}</p></div>
-     <div className="cw-info-sub"><b>Evidence to request</b><p>{item.evidenceToRequest}</p></div>
-     <div className="cw-info-meta">{item.reportImpact}</div>
+    {intel.buyerContextAnalysis.slice(0,5).map((item:any,i:number)=><article className="cw-finding-row" key={i}>
+     <div className="cw-finding-main"><span className="cw-finding-index">{String(i+1).padStart(2,"0")}</span><div><h3>{item.suppliedClaim}</h3><p>{item.evidenceToRequest}</p></div><span className="cw-finding-tag">VERIFY</span></div>
+     <details className="cw-finding-details"><summary>Why it matters</summary><p>{item.relevance}</p>{item.reportImpact&&<p>{item.reportImpact}</p>}</details>
     </article>)}
    </ReportCard>}
    {intel?.inspectionFocus?.length>0&&<ReportCard title="Where to focus your inspection" description="Practical checks to carry out during a viewing; not confirmed faults." eyebrow="PRACTICAL VIEWING GUIDANCE">
-    <p className="cw-section-intro">Use these points to guide your viewing. They are checks to consider, not confirmed faults.</p>
-    {intel.inspectionFocus.slice(0,6).map((item:any,i:number)=><article className="cw-info-box" key={i}>
-     <h3>{i+1}. {item.area}</h3>
-     <p>{item.reason}</p>
-     {item.checks?.length>0&&<ul className="cw-short-list">{item.checks.slice(0,5).map((check:string,j:number)=><li key={j}>{check}</li>)}</ul>}
+    {intel.inspectionFocus.slice(0,5).map((item:any,i:number)=><article className="cw-finding-row" key={i}>
+     <div className="cw-finding-main"><span className="cw-finding-index">{String(i+1).padStart(2,"0")}</span><div><h3>{item.area}</h3><p>{item.reason}</p></div></div>
+     {item.checks?.length>0&&<details className="cw-finding-details"><summary>What to check</summary><ul className="cw-compact-list">{item.checks.slice(0,4).map((check:string,j:number)=><li key={j}>{check}</li>)}</ul></details>}
     </article>)}
    </ReportCard>}
    <ReportCard title="Common issues to understand" description="Known risks reported for this model and configuration, not a diagnosis of this car." eyebrow="06 · MODEL-SPECIFIC RESEARCH">
     {intel ? (
      issues.length ? (
       issues.map((x:any,i:number)=>(
-       <article className="cw-info-box" key={i}>
-        <h3>{i+1}. {x.title}</h3>
-        <div className="cw-issue-priority"><span className={"cw-severity cw-severity-"+(x.severity||"low")}>{(x.severity||"low").toUpperCase()} PRIORITY</span><span>{x.priorityReason||"Priority based on available model research"}</span></div>
-        <p>{x.appliesTo}</p>
-        <div className="cw-info-sub"><b>Age & mileage relevance</b><p>{x.ageMileageRelevance||"Not specifically assessed from the available age and mileage data."}</p></div>
-        <div className="cw-info-sub"><b>What to look for</b><p>{x.symptoms}</p></div>
-        <div className="cw-info-sub"><b>Buyer check</b><p>{x.buyerCheck}</p></div>
-        <div className="cw-info-meta">Evidence level: {x.evidenceLevel==="technical"?"Technical / manufacturer evidence":x.evidenceLevel==="repeated"?"Repeated specialist or owner reports":"Anecdotal reports"} · Potential consequence: {x.consequence}</div>
+       <article className="cw-finding-row" key={i}>
+        <div className="cw-finding-main"><span className="cw-finding-index">{String(i+1).padStart(2,"0")}</span><div><h3>{x.title}</h3><p>{x.priorityReason||x.appliesTo}</p></div><span className={"cw-severity cw-severity-"+(x.severity||"low")}>{(x.severity||"low").toUpperCase()}</span></div>
+        <details className="cw-finding-details"><summary>Symptoms, checks & evidence</summary>
+         <div className="cw-detail-pair"><b>Applies to</b><p>{x.appliesTo}</p></div>
+         <div className="cw-detail-pair"><b>Age / mileage</b><p>{x.ageMileageRelevance||"Not assessed"}</p></div>
+         <div className="cw-detail-pair"><b>Symptoms</b><p>{x.symptoms}</p></div>
+         <div className="cw-detail-pair"><b>Buyer check</b><p>{x.buyerCheck}</p></div>
+         <div className="cw-finding-foot">Evidence: {x.evidenceLevel==="technical"?"Technical":x.evidenceLevel==="repeated"?"Repeated reports":"Anecdotal"} · {x.consequence}</div>
+        </details>
        </article>
       ))
      ) : (
