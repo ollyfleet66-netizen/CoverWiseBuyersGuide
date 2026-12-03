@@ -16,6 +16,17 @@ function MileageChart({tests}:{tests:any[]}){
  const coords=values.map((value,i)=>({x:34+(i/(values.length-1))*532,y:140-((value-min)/range)*100,value,date:readings[i].testDate}));
  return <div className="cw-mileage-chart"><svg viewBox="0 0 600 180" role="img" aria-label="MOT mileage readings over time"><line x1="34" y1="140" x2="566" y2="140" stroke="currentColor" opacity=".2"/><line x1="34" y1="40" x2="566" y2="40" stroke="currentColor" opacity=".12"/><polyline points={coords.map(p=>p.x+","+p.y).join(" ")} fill="none" stroke="#16745d" strokeWidth="4" strokeLinecap="round" strokeLinejoin="round"/>{coords.map((p,i)=><g key={i}><circle cx={p.x} cy={p.y} r="5" fill="#16745d"/><title>{p.date}: {p.value.toLocaleString("en-GB")} miles</title></g>)}<text x="34" y="164" fontSize="11" fill="currentColor">{readings[0].testDate}</text><text x="566" y="164" textAnchor="end" fontSize="11" fill="currentColor">{readings[readings.length-1].testDate}</text></svg><div className="cw-mileage-points">{coords.map((p,i)=><span key={i}>{p.date} · <b>{p.value.toLocaleString("en-GB")} mi</b></span>)}</div></div>;
 }
+
+function InfoText({value,as="p",className=""}:{value:any;as?:"p"|"span";className?:string}){
+ const raw=String(value??"").trim();
+ const links:string[]=[];
+ const clean=raw.replace(/\[([^\]]+)\]\((https?:\/\/[^)]+)\)/g,(_m,_label,url)=>{links.push(url);return "";}).replace(/https?:\/\/[^\s)\]]+/g,(url)=>{links.push(url.replace(/[.,;]+$/,""));return "";}).replace(/\s{2,}/g," ").trim();
+ const words=clean.split(/\s+/).filter(Boolean);
+ const text=words.length>50?words.slice(0,50).join(" ")+"…":clean;
+ const Tag=as;
+ return <div className={className}><Tag>{text}</Tag>{links.length>0&&<div className="cw-inline-source"><a href={links[0]} target="_blank" rel="noreferrer">Click here for more info <ExternalLink size={13}/></a></div>}</div>;
+}
+
 function ReportCard({title,eyebrow,description,children}:{title:string;eyebrow?:string;description?:string;children:ReactNode}){
  return <section className="cw-report-card"><header className="cw-report-card-head"><div><div className="cw-card-eyebrow">{eyebrow||"COVERWISE REPORT"}</div><h2>{title}</h2>{description&&<p className="cw-card-description">{description}</p>}</div></header><div className="cw-card-content">{children}</div></section>;
 }
@@ -202,6 +213,7 @@ export default function GuidePage(){
    <ReportCard title="Vehicle overview" description="Confirmed identity and specification returned for this registration." eyebrow="01 · CONFIRMED VEHICLE DETAILS">
     <div className="cw-detail-grid">{[["Vehicle",vehicleName],["Registration",vehicle.registration],["Engine",vehicle.engine],["Fuel",vehicle.fuel],["Transmission",vehicle.transmission],["Body type",vehicle.bodyType],["Colour",vehicle.colour],["First registered",vehicle.firstRegistrationDate],["Asking price",price]].map(([k,v])=><div className="cw-detail-cell" key={k}><span>{k}</span><strong>{v||"No data shown"}</strong></div>)}</div>
    </ReportCard>
+   {intel?.overview&&<ReportCard title="At a glance" description="A short research summary to help you understand this vehicle." eyebrow="RESEARCH SUMMARY"><InfoText value={intel.overview}/></ReportCard>}
    <ReportCard title="MOT history" description="Official MOT test outcomes, advisories and refusal notes returned by the API." eyebrow="02 · OFFICIAL TEST RECORDS">
     {motTaxLoading&&!motTax?<DataStatus>Retrieving official MOT and tax records from One Auto…</DataStatus>:motTax?.status==="complete"?
      motTests.length?motTests.map((test:any,i:number)=><article className="cw-info-box cw-mot-test" key={i}>
@@ -249,7 +261,7 @@ export default function GuidePage(){
    {intel?.buyerContextAnalysis?.length>0&&<ReportCard title="Advert claims to verify" description="Seller or advert statements that need evidence before you rely on them." eyebrow="BUYER-SUPPLIED · EVIDENCE TO REQUEST">
     {intel.buyerContextAnalysis.slice(0,5).map((item:any,i:number)=><article className="cw-finding-row" key={i}>
      <div className="cw-finding-main"><span className="cw-finding-index">{String(i+1).padStart(2,"0")}</span><div><h3>{item.suppliedClaim}</h3><p>{item.evidenceToRequest}</p></div><span className="cw-finding-tag">VERIFY</span></div>
-     <details className="cw-finding-details"><summary>Why it matters</summary><p>{item.relevance}</p>{item.reportImpact&&<p>{item.reportImpact}</p>}</details>
+     <details className="cw-finding-details"><summary>Why it matters</summary><InfoText value={item.relevance}/>{item.reportImpact&&<InfoText value={item.reportImpact}/>}</details>
     </article>)}
    </ReportCard>}
    {intel?.inspectionFocus?.length>0&&<ReportCard title="Where to focus your inspection" description="Practical checks to carry out during a viewing; not confirmed faults." eyebrow="PRACTICAL VIEWING GUIDANCE">
@@ -285,7 +297,7 @@ export default function GuidePage(){
     {intel?.strengths?.length?<ul className="cw-short-list">{intel.strengths.slice(0,5).map((x:string,i:number)=><li key={i}>{x}</li>)}</ul>:<DataStatus>No researched strengths shown yet.</DataStatus>}
    </ReportCard>
    <ReportCard title="Issues recorded on this vehicle" description="Specific observations recorded in the MOT data returned for this registration." eyebrow="08 · VEHICLE-SPECIFIC EVIDENCE">
-    {vehicleFindings.length?vehicleFindings.map((finding:any,i:number)=><article className="cw-info-box" key={i}><div className="cw-mot-test-head"><h3>{finding.type||"MOT observation"}</h3><span>{new Date(finding.date).toLocaleDateString("en-GB")}</span></div><p>{finding.text}</p><p className="cw-muted">Test result: {finding.result||"Not supplied"}</p></article>):<DataStatus>{motTax?.status==="complete"?"No advisory or refusal comments were returned in the MOT records supplied by the API.":"No vehicle-specific MOT findings can be shown until MOT data is available."}</DataStatus>}
+    {vehicleFindings.length?vehicleFindings.map((finding:any,i:number)=><article className="cw-info-box" key={i}><div className="cw-mot-test-head"><h3>{finding.type||"MOT observation"}</h3><span>{new Date(finding.date).toLocaleDateString("en-GB")}</span></div><InfoText value={finding.text}/><p className="cw-muted">Test result: {finding.result||"Not supplied"}</p></article>):<DataStatus>{motTax?.status==="complete"?"No advisory or refusal comments were returned in the MOT records supplied by the API.":"No vehicle-specific MOT findings can be shown until MOT data is available."}</DataStatus>}
    </ReportCard>
    <ReportCard title="Questions to ask the seller" description="Short questions to clarify condition, maintenance and supporting evidence." eyebrow="09 · COPY-READY QUESTIONS">
     {questions.length?questions.map((q:string,i:number)=><div className="cw-question-box" key={i}><span>{i+1}</span><p>{q}</p><button onClick={()=>copyQuestion(q,i)}><Copy size={14}/>{copied===i?"Copied":"Copy"}</button></div>):<DataStatus>No seller questions generated yet.</DataStatus>}
@@ -307,9 +319,9 @@ export default function GuidePage(){
      <p className="cw-muted">AI estimates are evidence-led guidance, not garage quotations or confirmed diagnoses. Unsupported costs and offer figures will be left blank.</p>
     </div>
     {negotiationAnalysis&&<div className="cw-info-box cw-negotiation-results">
-     <div className="cw-snag-heading"><div><h3>AI snag & negotiation analysis</h3><p>{negotiationAnalysis.summary}</p></div><span>{negotiationAnalysis.researchedAt?displayDate(negotiationAnalysis.researchedAt):"Research complete"}</span></div>
+     <div className="cw-snag-heading"><div><h3>AI snag & negotiation analysis</h3><InfoText value={negotiationAnalysis.summary}/></div><span>{negotiationAnalysis.researchedAt?displayDate(negotiationAnalysis.researchedAt):"Research complete"}</span></div>
      {negotiationAnalysis.snagAssessments?.map((item:any,i:number)=><article className="cw-cost-row" key={i}>
-      <h4>{item.snag}</h4><p>{item.interpretation}</p>
+      <h4>{item.snag}</h4><InfoText value={item.interpretation}/>
       <div className="cw-cost-values">{item.repairLow!==null&&item.repairHigh!==null?<strong>{Number(item.repairLow).toLocaleString("en-GB",{style:"currency",currency:"GBP",maximumFractionDigits:0})} – {Number(item.repairHigh).toLocaleString("en-GB",{style:"currency",currency:"GBP",maximumFractionDigits:0})}</strong>:<strong>Cost not reliably priced</strong>}<span>{item.confidence==="supported"?"Source-supported":item.confidence==="indicative"?"Indicative estimate":"Unpriced"}</span></div>
       <p className="cw-muted">{item.costBasis}</p>
       {item.sourceUrls?.map((url:string,j:number)=><a className="cw-cost-source" href={url} target="_blank" rel="noreferrer" key={j}>Repair cost source {j+1} <ExternalLink size={12}/></a>)}
@@ -322,7 +334,7 @@ export default function GuidePage(){
        ["Maximum price",negotiationAnalysis.maximumPrice]
       ].map(([label,value])=><div className="cw-detail-cell" key={String(label)}><span>{label}</span><strong>{value===null||value===undefined?"Not enough evidence":Number(value).toLocaleString("en-GB",{style:"currency",currency:"GBP",maximumFractionDigits:0})}</strong></div>)}
      </div>
-     <p>{negotiationAnalysis.valuationContext}</p><p>{negotiationAnalysis.offerRationale}</p>
+     <InfoText value={negotiationAnalysis.valuationContext}/><InfoText value={negotiationAnalysis.offerRationale}/>
      <div className="cw-negotiation-script"><b>Suggested message to the seller</b><p>{negotiationAnalysis.negotiationMessage}</p><button type="button" onClick={()=>copyQuestion(negotiationAnalysis.negotiationMessage,99)}><Copy size={14}/>{copied===99?"Copied":"Copy message"}</button></div>
      {negotiationAnalysis.limitations?.length>0&&<><b>Important limitations</b><ul className="cw-short-list">{negotiationAnalysis.limitations.map((item:string,i:number)=><li key={i}>{item}</li>)}</ul></>}
      {negotiationAnalysis.sources?.length>0&&<div className="cw-cost-sources"><b>Research sources</b>{negotiationAnalysis.sources.map((source:any,i:number)=><a href={source.url} target="_blank" rel="noreferrer" key={i}>{source.title||source.url} <ExternalLink size={12}/><small>{source.relevance}</small></a>)}</div>}
