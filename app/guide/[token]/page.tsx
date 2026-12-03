@@ -246,6 +246,23 @@ export default function GuidePage(){
     {recalls?.status==="complete"&&<p className="cw-muted">Recall information supplied by One Auto API. Confirm outstanding recall work with the vehicle manufacturer.</p>}
    </ReportCard>
    {vehicle.buyerDescription&&<ReportCard title="Information supplied with the advert" eyebrow="BUYER-SUPPLIED · NOT VERIFIED"><p>{vehicle.buyerDescription}</p><p className="cw-muted">This is supplied information, not independently verified fact.</p></ReportCard>}
+   {intel?.buyerContextAnalysis?.length>0&&<ReportCard title="Advert claims to verify" eyebrow="BUYER-SUPPLIED · EVIDENCE TO REQUEST">
+    <p className="cw-section-intro">These points come from the advert or information supplied by the buyer. They have not been independently verified.</p>
+    {intel.buyerContextAnalysis.slice(0,5).map((item:any,i:number)=><article className="cw-info-box" key={i}>
+     <h3>{i+1}. {item.suppliedClaim}</h3>
+     <div className="cw-info-sub"><b>Why it matters</b><p>{item.relevance}</p></div>
+     <div className="cw-info-sub"><b>Evidence to request</b><p>{item.evidenceToRequest}</p></div>
+     <div className="cw-info-meta">{item.reportImpact}</div>
+    </article>)}
+   </ReportCard>}
+   {intel?.inspectionFocus?.length>0&&<ReportCard title="Where to focus your inspection" eyebrow="PRACTICAL VIEWING GUIDANCE">
+    <p className="cw-section-intro">Use these points to guide your viewing. They are checks to consider, not confirmed faults.</p>
+    {intel.inspectionFocus.slice(0,6).map((item:any,i:number)=><article className="cw-info-box" key={i}>
+     <h3>{i+1}. {item.area}</h3>
+     <p>{item.reason}</p>
+     {item.checks?.length>0&&<ul className="cw-short-list">{item.checks.slice(0,5).map((check:string,j:number)=><li key={j}>{check}</li>)}</ul>}
+    </article>)}
+   </ReportCard>}
    <ReportCard title="Common issues to understand" eyebrow="06 · MODEL-SPECIFIC RESEARCH">
     {intel ? (
      issues.length ? (
