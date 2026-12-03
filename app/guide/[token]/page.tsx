@@ -285,7 +285,7 @@ export default function GuidePage(){
      </div>
      {snags.length?<ul className="cw-snag-list">{snags.map((snag:string,i:number)=><li key={i}><span>{snag}</span><button type="button" aria-label={"Remove snag "+(i+1)} onClick={()=>removeSnag(i)}>Remove</button></li>)}</ul>:<p className="cw-snag-empty">No snags added yet. Add cosmetic, interior, tyre, warning-light or mechanical concerns you have actually observed.</p>}
      <div className="cw-snag-save-row"><button type="button" className="save-btn" onClick={saveSnags} disabled={snagSaving}>{snagSaving?"Saving…":"Save snag list"}</button><span aria-live="polite">{snagSaveMessage}</span></div>
-     <div className="cw-snag-generate-row"><button type="button" className="cw-primary cw-snag-generate" onClick={generateNegotiation} disabled={analysisLoading||snagSaving||snags.length===0}>{analysisLoading?"Starting AI research…":vehicle.negotiationStatus==="pending"?"AI research in progress…":"Generate AI repair & offer analysis"}</button><span>Uses your saved snags, available valuation and vehicle records</span></div>
+     <div className="cw-snag-generate-row"><button type="button" className="cw-primary cw-snag-generate" onClick={generateNegotiation} disabled={analysisLoading||vehicle.negotiationStatus==="pending"||snagSaving||snags.length===0}>{analysisLoading?"Starting AI research…":vehicle.negotiationStatus==="pending"?"AI research in progress…":"Generate AI repair & offer analysis"}</button><span>Uses your saved snags, available valuation and vehicle records</span></div>
      {analysisError&&<DataStatus>{analysisError}</DataStatus>}
      {vehicle.negotiationStatus==="pending"&&<DataStatus>AI is researching UK repair costs and preparing your negotiation analysis. This can take a little while; you can leave this page open.</DataStatus>}
      {vehicle.negotiationStatus==="failed"&&<button type="button" className="save-btn" onClick={generateNegotiation} disabled={analysisLoading}>Retry AI analysis</button>}
@@ -311,7 +311,7 @@ export default function GuidePage(){
      <div className="cw-negotiation-script"><b>Suggested message to the seller</b><p>{negotiationAnalysis.negotiationMessage}</p><button type="button" onClick={()=>copyQuestion(negotiationAnalysis.negotiationMessage,99)}><Copy size={14}/>{copied===99?"Copied":"Copy message"}</button></div>
      {negotiationAnalysis.limitations?.length>0&&<><b>Important limitations</b><ul className="cw-short-list">{negotiationAnalysis.limitations.map((item:string,i:number)=><li key={i}>{item}</li>)}</ul></>}
      {negotiationAnalysis.sources?.length>0&&<div className="cw-cost-sources"><b>Research sources</b>{negotiationAnalysis.sources.map((source:any,i:number)=><a href={source.url} target="_blank" rel="noreferrer" key={i}>{source.title||source.url} <ExternalLink size={12}/><small>{source.relevance}</small></a>)}</div>}
-     <button type="button" className="save-btn" onClick={generateNegotiation} disabled={analysisLoading}>{analysisLoading?"Starting…":"Refresh AI analysis"}</button>
+     <button type="button" className="save-btn" onClick={generateNegotiation} disabled={analysisLoading||vehicle.negotiationStatus==="pending"}>{analysisLoading?"Starting…":"Refresh AI analysis"}</button>
     </div>}
    </ReportCard>
    <ReportCard title="Additional links and research sources" eyebrow="11 · SOURCES">
