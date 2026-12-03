@@ -192,3 +192,19 @@
  .cw-report-card{break-inside:avoid;box-shadow:none}
  .cw-report-content{max-width:none!important;padding:0!important}
 }
+
+/* Stage 2: MOT and tax presentation */
+.cw-mot-test{background:#fff;margin-bottom:12px}
+.cw-mot-test-head{display:flex;align-items:flex-start;justify-content:space-between;gap:14px;margin-bottom:8px}
+.cw-mot-test-head h3{margin:0 0 4px}
+.cw-mot-test-head span{font-size:12px;color:#7b8981}
+.cw-mot-test-head strong{font-size:12px;letter-spacing:.5px;padding:6px 10px;border-radius:6px;white-space:nowrap}
+.cw-mot-pass{color:#176b43;background:#e7f5ec}
+.cw-mot-fail{color:#a52d2d;background:#fdeaea}
+.cw-mot-unknown{color:#805b16;background:#fff4dc}
+.cw-mileage-chart{width:100%;overflow:hidden}
+.cw-mileage-chart svg{width:100%;height:auto;display:block;color:#7b8981}
+.cw-mileage-points{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px 14px;margin-top:8px}
+.cw-mileage-points span{font-size:11px;color:#7b8981}
+.cw-mileage-points b{color:#29483a}
+@media(max-width:650px){.cw-mot-test-head{gap:8px}.cw-mot-test-head strong{font-size:10px;padding:5px 7px}.cw-mileage-points{grid-template-columns:1fr}}
