@@ -201,7 +201,7 @@ export default function GuidePage(){
  const questions=(intel?.sellerQuestions||[]).slice(0,5);
  const issues=(intel?.knownIssues||[]).slice(0,5);
  const allSources=[...(intel?.sources||[]),...(negotiationAnalysis?.sources||[]),...(negotiationAnalysis?.snagAssessments||[]).flatMap((item:any)=>(item.sourceUrls||[]).map((url:string)=>({title:"Repair cost reference",url,relevance:item.snag})))];
- const sources=allSources.filter((s:any)=>s?.url&&/^https?:\\/\\//.test(s.url)).filter((s:any,i:number,arr:any[])=>arr.findIndex((x:any)=>x.url===s.url)===i).slice(0,30);
+ const sources=allSources.filter((s:any)=>s?.url&&/^https?:\/\//.test(s.url)).filter((s:any,i:number,arr:any[])=>arr.findIndex((x:any)=>x.url===s.url)===i).slice(0,30);
  return <main className="guide-shell cw-new-report">
   <header className="topbar"><a className="brand" href="/"><span className="brand-mark">C</span><span>coverwise<span className="brand-dot">.</span></span></a><div className="save-state"><CheckCircle2 size={15}/> Private guide</div></header>
   <div className="guide-content cw-report-content">
