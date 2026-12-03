@@ -334,3 +334,60 @@
 .cw-compact-list li{font-size:11px;line-height:1.4;color:#52645a}
 .cw-finding-main .cw-severity{font-size:9px;padding:5px 7px}
 @media(max-width:650px){.cw-finding-main{grid-template-columns:22px minmax(0,1fr) auto;gap:8px;padding:10px}.cw-finding-details{padding-left:40px}.cw-finding-main h3{font-size:13px}}
+
+
+/* Readability pass: restore comfortable report typography and stronger weight */
+.cw-report-card .cw-card-eyebrow{font-size:11px;font-weight:800;letter-spacing:1.1px}
+.cw-report-card>.cw-report-card-head h2{font-size:24px;line-height:1.25;font-weight:800;letter-spacing:-.25px}
+.cw-card-description{font-size:14px!important;line-height:1.55!important;font-weight:500;color:#53645b!important}
+.cw-card-content{font-size:16px;line-height:1.65;font-weight:500;color:#263b31}
+.cw-card-content p{font-size:16px;line-height:1.6;font-weight:500}
+.cw-card-content .cw-section-intro{font-size:15px!important;line-height:1.55!important;font-weight:500;color:#40534b}
+.cw-finding-main{padding:15px 16px;gap:12px}
+.cw-finding-index{font-size:12px;font-weight:800}
+.cw-finding-main h3{font-size:17px;line-height:1.4;font-weight:750;margin-bottom:5px}
+.cw-finding-main p{font-size:14px!important;line-height:1.5!important;font-weight:500;color:#40534b!important;-webkit-line-clamp:unset}
+.cw-finding-tag{font-size:11px;font-weight:800}
+.cw-finding-main .cw-severity{font-size:11px;font-weight:800}
+.cw-finding-details summary{font-size:14px;font-weight:750;padding:10px 0 3px}
+.cw-finding-details>p{font-size:14px!important;line-height:1.55!important;font-weight:500;color:#40534b}
+.cw-detail-pair>b{font-size:11px;font-weight:800}
+.cw-detail-pair>p{font-size:14px!important;line-height:1.55!important;font-weight:500;color:#40534b}
+.cw-compact-list li{font-size:14px;line-height:1.55;font-weight:500;color:#40534b}
+.cw-info-box h3{font-size:18px;font-weight:750}
+.cw-info-sub>b{font-size:12px}
+.cw-info-sub p{font-size:14px;line-height:1.55;font-weight:500}
+.cw-detail-cell span{font-size:12px;font-weight:700}
+.cw-detail-cell strong{font-size:16px;line-height:1.45;font-weight:750}
+.cw-short-list li{font-size:16px;line-height:1.6;font-weight:500}
+.cw-question-box p{font-size:15px!important;line-height:1.55!important;font-weight:600}
+.cw-question-box button{font-size:12px;font-weight:800}
+.cw-empty-state{font-size:14px!important;line-height:1.55!important}
+.cw-muted{font-size:13px!important;line-height:1.5}
+.cw-mot-test-head h3{font-size:17px}
+.cw-mot-test-head span,.cw-mot-test-head strong{font-size:13px}
+.cw-mot-test .cw-short-list li{font-size:14px}
+.cw-mileage-points span{font-size:12px}
+.cw-cost-row h4{font-size:17px}
+.cw-cost-row>p{font-size:14px!important;line-height:1.55!important}
+.cw-cost-values strong{font-size:17px}
+.cw-cost-values span{font-size:11px}
+.cw-negotiation-script>b,.cw-cost-sources>b{font-size:15px}
+.cw-negotiation-script p{font-size:15px!important;line-height:1.6}
+.cw-report-footnote{font-size:13px;line-height:1.6}
+@media(max-width:650px){
+ .cw-report-card>.cw-report-card-head h2{font-size:21px}
+ .cw-card-description{font-size:13px!important;line-height:1.5!important}
+ .cw-card-content,.cw-card-content p{font-size:15px;line-height:1.6}
+ .cw-card-content .cw-section-intro{font-size:14px!important}
+ .cw-finding-main{padding:13px 11px;gap:9px}
+ .cw-finding-main h3{font-size:16px}
+ .cw-finding-main p{font-size:13px!important;line-height:1.5!important}
+ .cw-finding-details{padding-left:40px}
+ .cw-finding-details summary{font-size:13px}
+ .cw-finding-details>p,.cw-detail-pair>p,.cw-compact-list li{font-size:13px!important}
+ .cw-detail-cell span{font-size:11px}
+ .cw-detail-cell strong{font-size:15px}
+ .cw-short-list li{font-size:15px}
+ .cw-question-box p{font-size:14px!important}
+}
