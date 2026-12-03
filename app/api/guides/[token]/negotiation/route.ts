@@ -117,10 +117,10 @@ export async function POST(_req: NextRequest, { params }: { params: Promise<{ to
     let analysis: any;
     try { analysis = JSON.parse(output); } catch { return NextResponse.json({ error: "AI research returned an unreadable negotiation analysis." }, { status: 502 }); }
     analysis.researchedAt = new Date().toISOString();
-    analysis.sources = (analysis.sources || []).filter((source: any) => typeof source.url === "string" && /^https?:\\/\\//.test(source.url)).slice(0, 12);
+    analysis.sources = (analysis.sources || []).filter((source: any) => typeof source.url === "string" && (source.url.startsWith("https://") || source.url.startsWith("http://"))).slice(0, 12);
     analysis.snagAssessments = (analysis.snagAssessments || []).slice(0, 20).map((item: any) => ({
       ...item,
-      sourceUrls: (item.sourceUrls || []).filter((url: string) => /^https?:\\/\\//.test(url)).slice(0, 5)
+      sourceUrls: (item.sourceUrls || []).filter((url: string) => url.startsWith("https://") || url.startsWith("http://")).slice(0, 5)
     }));
     const latest = await prisma.guide.findUnique({ where: { id: guide.id } });
     const latestVehicle = (latest?.vehicle && typeof latest.vehicle === "object" ? latest.vehicle : {}) as Record<string, any>;
