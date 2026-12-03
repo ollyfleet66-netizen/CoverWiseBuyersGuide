@@ -29,6 +29,11 @@ export default function GuidePage(){
  const [error,setError]=useState("");
  const [retrying,setRetrying]=useState(false);
  const [copied,setCopied]=useState<number|null>(null);
+ const [answers,setAnswers]=useState<AnyRecord>({});
+ const [snags,setSnags]=useState<string[]>([]);
+ const [snagDraft,setSnagDraft]=useState("");
+ const [snagSaving,setSnagSaving]=useState(false);
+ const [snagSaveMessage,setSnagSaveMessage]=useState("");
  const [motTaxLoading,setMotTaxLoading]=useState(false);
  const motTaxRequested=useRef(false);
  const recallsRequested=useRef(false);
@@ -40,6 +45,9 @@ export default function GuidePage(){
   const d=await r.json();
   if(!r.ok)throw new Error(d.error||"Guide could not be loaded.");
   setVehicle(d.vehicle||{});
+  const savedAnswers=d.answers&&typeof d.answers==="object"?d.answers:{};
+  setAnswers(savedAnswers);
+  setSnags(Array.isArray(savedAnswers.snags)?savedAnswers.snags.filter((item:any)=>typeof item==="string").slice(0,20):[]);
  }
  useEffect(()=>{load().catch(e=>setError(e.message)).finally(()=>setLoading(false));},[token]);
  useEffect(()=>{
@@ -103,6 +111,31 @@ export default function GuidePage(){
   try{const r=await fetch("/api/guides/"+token,{method:"POST"});const d=await r.json();if(!r.ok)throw new Error(d.error||"Research could not be restarted.");setVehicle(v=>({...v,intelligenceStatus:d.status||"pending",intelligenceError:null}));}
   catch(e){setVehicle(v=>({...v,intelligenceStatus:"failed",intelligenceError:e instanceof Error?e.message:"Research could not be restarted."}));}
   finally{setRetrying(false);}
+ }
+ function addSnag(){
+  const value=snagDraft.trim();
+  if(!value||snags.length>=20)return;
+  setSnags(current=>[...current,value]);
+  setSnagDraft("");
+  setSnagSaveMessage("Unsaved changes");
+ }
+ function removeSnag(index:number){
+  setSnags(current=>current.filter((_,i)=>i!==index));
+  setSnagSaveMessage("Unsaved changes");
+ }
+ async function saveSnags(){
+  setSnagSaving(true);
+  setSnagSaveMessage("");
+  try{
+   const nextAnswers={...answers,snags};
+   const response=await fetch("/api/guides/"+token,{method:"PATCH",headers:{"Content-Type":"application/json"},body:JSON.stringify({answers:nextAnswers})});
+   const data=await response.json();
+   if(!response.ok)throw new Error(data.error||"Your snag list could not be saved.");
+   setAnswers(nextAnswers);
+   setSnagSaveMessage("Saved to this private guide");
+  }catch(e){
+   setSnagSaveMessage(e instanceof Error?e.message:"Your snag list could not be saved.");
+  }finally{setSnagSaving(false);}
  }
  async function copyQuestion(q:string,i:number){
   try{await navigator.clipboard.writeText(q);setCopied(i);window.setTimeout(()=>setCopied(null),1800);}
@@ -207,7 +240,16 @@ export default function GuidePage(){
    </ReportCard>
    <ReportCard title="Negotiation considerations" eyebrow="10 · PRICE AND NEGOTIATION">
     {intel?.negotiationPoints?.length?<><p className="cw-section-intro">Keep the discussion calm, factual and supported by evidence. Ask about each point before making an offer.</p><ul className="cw-short-list">{intel.negotiationPoints.slice(0,5).map((x:string,i:number)=><li key={i}>{x}</li>)}</ul></>:<DataStatus>Negotiation guidance has not been generated yet.</DataStatus>}
-    <div className="cw-info-box cw-negotiation-placeholder"><h3>Snag list and adjusted target price</h3><p>A priced snag list, repair allowances and a reasoned target offer will be added in the negotiation development stage. No repair costs or target price are being assumed at this stage.</p></div>
+    <div className="cw-info-box cw-snag-panel">
+     <div className="cw-snag-heading"><div><h3>Your vehicle snag list</h3><p>Add anything you have noticed on the car or in the advert. These are buyer observations, not confirmed mechanical diagnoses.</p></div><span>{snags.length}/20</span></div>
+     <div className="cw-snag-entry">
+      <input aria-label="Describe a vehicle snag" maxLength={240} value={snagDraft} onChange={e=>setSnagDraft(e.target.value)} onKeyDown={e=>{if(e.key==="Enter"){e.preventDefault();addSnag();}}} placeholder="e.g. Scuff on front passenger alloy" />
+      <button type="button" onClick={addSnag} disabled={!snagDraft.trim()||snags.length>=20}>Add snag</button>
+     </div>
+     {snags.length?<ul className="cw-snag-list">{snags.map((snag:string,i:number)=><li key={i}><span>{snag}</span><button type="button" aria-label={"Remove snag "+(i+1)} onClick={()=>removeSnag(i)}>Remove</button></li>)}</ul>:<p className="cw-snag-empty">No snags added yet. Add cosmetic, interior, tyre, warning-light or mechanical concerns you have actually observed.</p>}
+     <div className="cw-snag-save-row"><button type="button" className="save-btn" onClick={saveSnags} disabled={snagSaving}>{snagSaving?"Saving…":"Save snag list"}</button><span aria-live="polite">{snagSaveMessage}</span></div>
+     <p className="cw-muted">Your list is saved against this guide when you select Save snag list. AI repair estimates and offer calculations will be added next; no costs are assumed at this stage.</p>
+    </div>
    </ReportCard>
    <ReportCard title="Additional links and research sources" eyebrow="11 · SOURCES">
     {sources.length?<div className="cw-source-list">{sources.map((s:any,i:number)=><a key={i} href={s.url} target="_blank" rel="noreferrer"><span>{s.title||"Research source"}</span><ExternalLink size={15}/></a>)}</div>:<DataStatus>No additional links shown.</DataStatus>}
