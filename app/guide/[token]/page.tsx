@@ -1,9 +1,16 @@
 "use client";
-import {useEffect,useState} from "react";
+import {useEffect,useRef,useState} from "react";
 import {useParams} from "next/navigation";
 import {CheckCircle2,Printer,ExternalLink,Copy,RefreshCw} from "lucide-react";
 
 type AnyRecord=Record<string,any>;
+function MileageChart({tests}:{tests:any[]}){
+ const readings=tests.filter(t=>t.mileage!==null&&t.mileage!==undefined&&Number.isFinite(Number(t.mileage))).slice().sort((a,b)=>new Date(a.testDate).getTime()-new Date(b.testDate).getTime());
+ if(readings.length<2)return <DataStatus>At least two recorded MOT mileage readings are needed to draw a mileage trend.</DataStatus>;
+ const values=readings.map(t=>Number(t.mileage)), min=Math.min(...values), max=Math.max(...values), range=Math.max(1,max-min);
+ const coords=values.map((value,i)=>({x:34+(i/(values.length-1))*532,y:140-((value-min)/range)*100,value,date:readings[i].testDate}));
+ return <div className="cw-mileage-chart"><svg viewBox="0 0 600 180" role="img" aria-label="MOT mileage readings over time"><line x1="34" y1="140" x2="566" y2="140" stroke="currentColor" opacity=".2"/><line x1="34" y1="40" x2="566" y2="40" stroke="currentColor" opacity=".12"/><polyline points={coords.map(p=>p.x+","+p.y).join(" ")} fill="none" stroke="#16745d" strokeWidth="4" strokeLinecap="round" strokeLinejoin="round"/>{coords.map((p,i)=><g key={i}><circle cx={p.x} cy={p.y} r="5" fill="#16745d"/><title>{p.date}: {p.value.toLocaleString("en-GB")} miles</title></g>)}<text x="34" y="164" fontSize="11" fill="currentColor">{readings[0].testDate}</text><text x="566" y="164" textAnchor="end" fontSize="11" fill="currentColor">{readings[readings.length-1].testDate}</text></svg><div className="cw-mileage-points">{coords.map((p,i)=><span key={i}>{p.date} · <b>{p.value.toLocaleString("en-GB")} mi</b></span>)}</div></div>;
+}
 function ReportCard({title,eyebrow,children}:{title:string;eyebrow?:string;children:React.ReactNode}){
  return <section className="cw-report-card"><div className="cw-card-eyebrow">{eyebrow||"COVERWISE REPORT"}</div><h2>{title}</h2><div className="cw-card-content">{children}</div></section>;
 }
@@ -17,6 +24,8 @@ export default function GuidePage(){
  const [error,setError]=useState("");
  const [retrying,setRetrying]=useState(false);
  const [copied,setCopied]=useState<number|null>(null);
+ const [motTaxLoading,setMotTaxLoading]=useState(false);
+ const motTaxRequested=useRef(false);
  async function load(){
   const r=await fetch("/api/guides/"+token,{cache:"no-store"});
   const d=await r.json();
@@ -29,6 +38,17 @@ export default function GuidePage(){
   const t=window.setInterval(()=>{load().catch(()=>{});},5000);
   return()=>window.clearInterval(t);
  },[loading,vehicle.intelligenceStatus,token]);
+ async function loadMotTax(){
+  setMotTaxLoading(true);
+  try{
+   const r=await fetch("/api/guides/"+token+"/mot-tax",{method:"POST"});
+   const d=await r.json();
+   if(!r.ok)throw new Error(d.error||"MOT and tax data could not be retrieved.");
+   setVehicle(v=>({...v,motTax:d.motTax}));
+  }catch(e){
+   setVehicle(v=>({...v,motTax:{status:"failed",error:e instanceof Error?e.message:"MOT and tax lookup failed."}}));
+  }finally{setMotTaxLoading(false);}
+ }
  async function retryResearch(){
   setRetrying(true);
   try{const r=await fetch("/api/guides/"+token,{method:"POST"});const d=await r.json();if(!r.ok)throw new Error(d.error||"Research could not be restarted.");setVehicle(v=>({...v,intelligenceStatus:d.status||"pending",intelligenceError:null}));}
@@ -42,6 +62,9 @@ export default function GuidePage(){
  if(loading)return <div className="loading-screen">Preparing your Buyer's Safety Guide…</div>;
  if(error)return <div className="loading-screen"><div className="error-panel"><h2>Guide unavailable</h2><p>{error}</p><a href="/">Return to CoverWise</a></div></div>;
  const intel=vehicle.intelligence;
+ const motTax=vehicle.motTax;
+ const motTests=Array.isArray(motTax?.motTests)?motTax.motTests:[];
+ const vehicleFindings=motTests.flatMap((test:any)=>(test.comments||[]).map((comment:any)=>({date:test.testDate,result:test.result,type:comment.type,text:comment.text})));
  const price=Number(vehicle.price||0).toLocaleString("en-GB",{style:"currency",currency:"GBP",maximumFractionDigits:0});
  const vehicleName=[vehicle.year,vehicle.make,vehicle.model].filter(Boolean).join(" ")||"Vehicle guide";
  const questions=(intel?.sellerQuestions||[]).slice(0,5);
@@ -58,9 +81,22 @@ export default function GuidePage(){
    <ReportCard title="Vehicle overview" eyebrow="01 · CONFIRMED VEHICLE DETAILS">
     <div className="cw-detail-grid">{[["Vehicle",vehicleName],["Registration",vehicle.registration],["Engine",vehicle.engine],["Fuel",vehicle.fuel],["Transmission",vehicle.transmission],["Body type",vehicle.bodyType],["Colour",vehicle.colour],["First registered",vehicle.firstRegistrationDate],["Asking price",price]].map(([k,v])=><div className="cw-detail-cell" key={k}><span>{k}</span><strong>{v||"No data shown"}</strong></div>)}</div>
    </ReportCard>
-   <ReportCard title="MOT history" eyebrow="02 · OFFICIAL TEST RECORDS"><DataStatus>No MOT data shown. MOT history integration is the next development stage.</DataStatus></ReportCard>
-   <ReportCard title="MOT mileage history" eyebrow="03 · RECORDED TEST MILEAGES"><DataStatus>No MOT mileage data shown. The mileage graph will appear when test readings are connected.</DataStatus></ReportCard>
-   <ReportCard title="Tax status" eyebrow="04 · DVLA STATUS"><DataStatus>No tax data shown. Tax status integration is not yet connected.</DataStatus></ReportCard>
+   <ReportCard title="MOT history" eyebrow="02 · OFFICIAL TEST RECORDS">
+    {motTaxLoading&&!motTax?<DataStatus>Retrieving official MOT and tax records from One Auto…</DataStatus>:motTax?.status==="complete"?
+     motTests.length?motTests.map((test:any,i:number)=><article className="cw-info-box cw-mot-test" key={i}>
+      <div className="cw-mot-test-head"><div><h3>{displayDate(test.testDate)}</h3><span>{test.expiryDate?"Expiry: "+displayDate(test.expiryDate):"No expiry date supplied"}</span></div><strong className={String(test.result).toUpperCase()==="PASS"?"cw-mot-pass":String(test.result).toUpperCase()==="FAIL"?"cw-mot-fail":"cw-mot-unknown"}>{test.result||"Result not supplied"}</strong></div>
+      {test.mileage!==null&&test.mileage!==undefined&&<p className="cw-muted">Recorded mileage: {Number(test.mileage).toLocaleString("en-GB")} miles</p>}
+      {test.comments?.length?<ul className="cw-short-list">{test.comments.map((item:any,j:number)=><li key={j}><b>{item.type||"MOT note"}:</b> {item.text}</li>)}</ul>:<p className="cw-muted">No refusal reasons or advisory comments supplied for this test.</p>}
+     </article>):<DataStatus>The API lookup completed, but no MOT test records were returned for this registration.</DataStatus>
+     :motTax?.status==="failed"?<><DataStatus>{motTax.error||"MOT and tax records could not be retrieved."}</DataStatus><button className="save-btn" onClick={loadMotTax} disabled={motTaxLoading}><RefreshCw size={14}/>{motTaxLoading?"Retrying…":"Retry MOT and tax lookup"}</button></>:<DataStatus>{motTaxLoading?"Retrieving official MOT and tax records…":"MOT records have not been retrieved yet."}</DataStatus>}
+    {motTax?.status==="complete"&&<p className="cw-muted">Retrieved {new Date(motTax.checkedAt).toLocaleDateString("en-GB")} · Source: One Auto API</p>}
+   </ReportCard>
+   <ReportCard title="MOT mileage history" eyebrow="03 · RECORDED TEST MILEAGES">
+    {motTax?.status==="complete"?<MileageChart tests={motTests}/>:<DataStatus>MOT mileage readings will appear here when the official records are available.</DataStatus>}
+   </ReportCard>
+   <ReportCard title="Tax status" eyebrow="04 · DVLA STATUS">
+    {motTax?.status==="complete"?<div className="cw-detail-grid"><div className="cw-detail-cell"><span>Tax status</span><strong>{motTax.taxStatus||"Not supplied by API"}</strong></div><div className="cw-detail-cell"><span>Tax expiry date</span><strong>{motTax.taxExpiryDate?new Date(motTax.taxExpiryDate).toLocaleDateString("en-GB"):"Not supplied by API"}</strong></div></div>:<DataStatus>Tax status has not been confirmed. A missing result is not evidence that the vehicle is taxed.</DataStatus>}
+   </ReportCard>
    <ReportCard title="Vehicle recalls" eyebrow="05 · SAFETY RECALL INFORMATION"><DataStatus>No recall data shown. This does not mean the vehicle has no outstanding recalls.</DataStatus></ReportCard>
    {vehicle.buyerDescription&&<ReportCard title="Information supplied with the advert" eyebrow="BUYER-SUPPLIED · NOT VERIFIED"><p>{vehicle.buyerDescription}</p><p className="cw-muted">This is supplied information, not independently verified fact.</p></ReportCard>}
    <ReportCard title="Common issues to understand" eyebrow="06 · MODEL-SPECIFIC RESEARCH">
@@ -87,7 +123,7 @@ export default function GuidePage(){
     {intel?.strengths?.length?<ul className="cw-short-list">{intel.strengths.slice(0,5).map((x:string,i:number)=><li key={i}>{x}</li>)}</ul>:<DataStatus>No researched strengths shown yet.</DataStatus>}
    </ReportCard>
    <ReportCard title="Issues recorded on this vehicle" eyebrow="08 · VEHICLE-SPECIFIC EVIDENCE">
-    <DataStatus>No vehicle-specific MOT findings shown. This section will only include genuine recorded advisories or failures once MOT data is connected.</DataStatus>
+    {vehicleFindings.length?vehicleFindings.map((finding:any,i:number)=><article className="cw-info-box" key={i}><div className="cw-mot-test-head"><h3>{finding.type||"MOT observation"}</h3><span>{new Date(finding.date).toLocaleDateString("en-GB")}</span></div><p>{finding.text}</p><p className="cw-muted">Test result: {finding.result||"Not supplied"}</p></article>):<DataStatus>{motTax?.status==="complete"?"No advisory or refusal comments were returned in the MOT records supplied by the API.":"No vehicle-specific MOT findings can be shown until MOT data is available."}</DataStatus>}
    </ReportCard>
    <ReportCard title="Questions to ask the seller" eyebrow="09 · COPY-READY QUESTIONS">
     {questions.length?questions.map((q:string,i:number)=><div className="cw-question-box" key={i}><span>{i+1}</span><p>{q}</p><button onClick={()=>copyQuestion(q,i)}><Copy size={14}/>{copied===i?"Copied":"Copy"}</button></div>):<DataStatus>No seller questions generated yet.</DataStatus>}
