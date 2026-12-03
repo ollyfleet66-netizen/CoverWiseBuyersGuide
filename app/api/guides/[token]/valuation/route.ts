@@ -26,8 +26,18 @@ export async function POST(_req: NextRequest, { params }: { params: Promise<{ to
   const registration = String(vehicle.registration || "").toUpperCase().replace(/\s+/g, "");
   if (!/^[A-Z0-9]{2,8}$/.test(registration)) return NextResponse.json({ error: "The guide does not contain a valid vehicle registration." }, { status: 422 });
 
+  const motTests = Array.isArray(vehicle.motTax?.motTests) ? vehicle.motTax.motTests : [];
+  const latestMileageTest = motTests
+    .filter((test: any) => test?.mileage !== null && test?.mileage !== undefined && String(test.mileage).trim() !== "" && Number.isFinite(Number(test.mileage)))
+    .sort((a: any, b: any) => new Date(b.testDate || 0).getTime() - new Date(a.testDate || 0).getTime())[0];
+  const currentMileage = latestMileageTest ? Number(latestMileageTest.mileage) : null;
+  if (currentMileage === null) {
+    return NextResponse.json({ error: "OneAuto requires current mileage for valuation, but no recorded MOT mileage is available. A mileage reading must be supplied before this valuation can be requested." }, { status: 422 });
+  }
+
   const url = new URL("https://api.oneautoapi.com/ukvehicledata/valuationfromvrm/v2");
   url.searchParams.set("vehicle_registration_mark", registration);
+  url.searchParams.set("current_mileage", String(currentMileage));
 
   try {
     const response = await fetch(url.toString(), {
@@ -80,7 +90,9 @@ export async function POST(_req: NextRequest, { params }: { params: Promise<{ to
       checkedAt: new Date().toISOString(),
       valuationDate: data.version || result.version || null,
       vehicleDescription: identity.vehicle_desc || "",
-      currentMileage: identity.current_mileage ?? null,
+      currentMileage: identity.current_mileage ?? currentMileage,
+      mileageSource: identity.current_mileage !== null && identity.current_mileage !== undefined ? "OneAuto valuation response" : "Latest recorded MOT mileage",
+      mileageDate: latestMileageTest?.testDate || null,
       yearPlate: identity.year_plate || "",
       values: {
         dealerForecourt: data.dealer_forecourt ?? null,
