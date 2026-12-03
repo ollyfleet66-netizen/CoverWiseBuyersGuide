@@ -75,6 +75,28 @@ export default function GuidePage(){
   const t=window.setInterval(()=>{load().catch(()=>{});},5000);
   return()=>window.clearInterval(t);
  },[loading,vehicle.intelligenceStatus,token]);
+ useEffect(()=>{
+  if(loading||vehicle.negotiationStatus!=="pending")return;
+  let active=true;
+  const poll=async()=>{
+   try{
+    const response=await fetch("/api/guides/"+token+"/negotiation",{cache:"no-store"});
+    const data=await response.json();
+    if(!active)return;
+    if(data.status==="complete"&&data.analysis){
+     setVehicle(v=>({...v,negotiationAnalysis:data.analysis,negotiationStatus:"complete"}));
+     setAnalysisLoading(false);
+    }else if(data.status==="failed"){
+     setVehicle(v=>({...v,negotiationStatus:"failed",negotiationError:data.error||"AI research did not complete."}));
+     setAnalysisError(data.error||"AI research did not complete.");
+     setAnalysisLoading(false);
+    }
+   }catch{}
+  };
+  poll();
+  const timer=window.setInterval(poll,4000);
+  return()=>{active=false;window.clearInterval(timer);};
+ },[loading,vehicle.negotiationStatus,token]);
  async function loadMotTax(){
   setMotTaxLoading(true);
   try{
@@ -146,7 +168,7 @@ export default function GuidePage(){
    const response=await fetch("/api/guides/"+token+"/negotiation",{method:"POST"});
    const data=await response.json();
    if(!response.ok)throw new Error(data.error||"Negotiation analysis could not be generated.");
-   setVehicle(v=>({...v,negotiationAnalysis:data.analysis}));
+   setVehicle(v=>({...v,negotiationStatus:data.status||"pending"}));
   }catch(e){
    setAnalysisError(e instanceof Error?e.message:"Negotiation analysis failed.");
   }finally{setAnalysisLoading(false);}
@@ -263,8 +285,10 @@ export default function GuidePage(){
      </div>
      {snags.length?<ul className="cw-snag-list">{snags.map((snag:string,i:number)=><li key={i}><span>{snag}</span><button type="button" aria-label={"Remove snag "+(i+1)} onClick={()=>removeSnag(i)}>Remove</button></li>)}</ul>:<p className="cw-snag-empty">No snags added yet. Add cosmetic, interior, tyre, warning-light or mechanical concerns you have actually observed.</p>}
      <div className="cw-snag-save-row"><button type="button" className="save-btn" onClick={saveSnags} disabled={snagSaving}>{snagSaving?"Saving…":"Save snag list"}</button><span aria-live="polite">{snagSaveMessage}</span></div>
-     <div className="cw-snag-generate-row"><button type="button" className="cw-primary cw-snag-generate" onClick={generateNegotiation} disabled={analysisLoading||snagSaving||snags.length===0}>{analysisLoading?"Researching UK repair costs…":"Generate AI repair & offer analysis"}</button><span>Uses your saved snags, available valuation and vehicle records</span></div>
+     <div className="cw-snag-generate-row"><button type="button" className="cw-primary cw-snag-generate" onClick={generateNegotiation} disabled={analysisLoading||snagSaving||snags.length===0}>{analysisLoading?"Starting AI research…":vehicle.negotiationStatus==="pending"?"AI research in progress…":"Generate AI repair & offer analysis"}</button><span>Uses your saved snags, available valuation and vehicle records</span></div>
      {analysisError&&<DataStatus>{analysisError}</DataStatus>}
+     {vehicle.negotiationStatus==="pending"&&<DataStatus>AI is researching UK repair costs and preparing your negotiation analysis. This can take a little while; you can leave this page open.</DataStatus>}
+     {vehicle.negotiationStatus==="failed"&&<button type="button" className="save-btn" onClick={generateNegotiation} disabled={analysisLoading}>Retry AI analysis</button>}
      <p className="cw-muted">AI estimates are evidence-led guidance, not garage quotations or confirmed diagnoses. Unsupported costs and offer figures will be left blank.</p>
     </div>
     {negotiationAnalysis&&<div className="cw-info-box cw-negotiation-results">
@@ -287,7 +311,7 @@ export default function GuidePage(){
      <div className="cw-negotiation-script"><b>Suggested message to the seller</b><p>{negotiationAnalysis.negotiationMessage}</p><button type="button" onClick={()=>copyQuestion(negotiationAnalysis.negotiationMessage,99)}><Copy size={14}/>{copied===99?"Copied":"Copy message"}</button></div>
      {negotiationAnalysis.limitations?.length>0&&<><b>Important limitations</b><ul className="cw-short-list">{negotiationAnalysis.limitations.map((item:string,i:number)=><li key={i}>{item}</li>)}</ul></>}
      {negotiationAnalysis.sources?.length>0&&<div className="cw-cost-sources"><b>Research sources</b>{negotiationAnalysis.sources.map((source:any,i:number)=><a href={source.url} target="_blank" rel="noreferrer" key={i}>{source.title||source.url} <ExternalLink size={12}/><small>{source.relevance}</small></a>)}</div>}
-     <button type="button" className="save-btn" onClick={generateNegotiation} disabled={analysisLoading}>{analysisLoading?"Researching…":"Refresh AI analysis"}</button>
+     <button type="button" className="save-btn" onClick={generateNegotiation} disabled={analysisLoading}>{analysisLoading?"Starting…":"Refresh AI analysis"}</button>
     </div>}
    </ReportCard>
    <ReportCard title="Additional links and research sources" eyebrow="11 · SOURCES">
