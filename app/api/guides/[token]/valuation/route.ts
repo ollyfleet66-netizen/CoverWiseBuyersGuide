@@ -46,6 +46,7 @@ export async function POST(_req: NextRequest, { params }: { params: Promise<{ to
         payload?.errors && (typeof payload.errors === "string" ? payload.errors : JSON.stringify(payload.errors)),
         payload?.result?.error,
         payload?.result?.message,
+        payload && response.status === 400 ? JSON.stringify(payload) : null,
         responseText && !payload ? responseText : null,
       ].find((value) => typeof value === "string" && value.trim());
       const detail = response.status === 403
