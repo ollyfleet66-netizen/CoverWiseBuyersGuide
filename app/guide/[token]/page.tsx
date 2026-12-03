@@ -202,6 +202,25 @@ export default function GuidePage(){
  const issues=(intel?.knownIssues||[]).slice(0,5);
  const allSources=[...(intel?.sources||[]),...(negotiationAnalysis?.sources||[]),...(negotiationAnalysis?.snagAssessments||[]).flatMap((item:any)=>(item.sourceUrls||[]).map((url:string)=>({title:"Repair cost reference",url,relevance:item.snag})))];
  const sources=allSources.filter((s:any)=>s?.url&&/^https?:\/\//.test(s.url)).filter((s:any,i:number,arr:any[])=>arr.findIndex((x:any)=>x.url===s.url)===i).slice(0,30);
+ const sortedMot=[...motTests].sort((a:any,b:any)=>new Date(b.testDate||0).getTime()-new Date(a.testDate||0).getTime());
+ const latestMot=sortedMot[0]||null;
+ const mileageRows=motTests.filter((t:any)=>t.mileage!==null&&t.mileage!==undefined&&Number.isFinite(Number(t.mileage))).sort((a:any,b:any)=>new Date(b.testDate||0).getTime()-new Date(a.testDate||0).getTime());
+ const latestMileage=mileageRows[0]||null;
+ const advisoryCount=motTests.reduce((n:number,t:any)=>n+(t.comments||[]).length,0);
+ const summaryItems=[
+  {label:"MOT record",value:motTax?.status==="complete"?(latestMot?.result||"Records returned"):"Not confirmed",detail:motTax?.status==="complete"?(motTests.length+" tests returned"):"Official lookup unavailable",tone:motTax?.status==="complete"?(String(latestMot?.result).toUpperCase()==="PASS"?"good":String(latestMot?.result).toUpperCase()==="FAIL"?"risk":"note"):"unknown"},
+  {label:"Recorded mileage",value:latestMileage?Number(latestMileage.mileage).toLocaleString("en-GB")+" miles":"Not available",detail:latestMileage?"At MOT · "+displayDate(latestMileage.testDate):"No dated reading returned",tone:latestMileage?"note":"unknown"},
+  {label:"Tax status",value:motTax?.status==="complete"?(motTax.taxStatus||"Not supplied"):"Not confirmed",detail:motTax?.taxExpiryDate?"Expiry · "+displayDate(motTax.taxExpiryDate):"No expiry date supplied",tone:motTax?.status==="complete"?"note":"unknown"},
+  {label:"Safety recalls",value:recalls?.status==="complete"?(Number(recalls.quantity||0)>0?String(recalls.quantity)+" record(s) returned":"No descriptions returned"):"Not confirmed",detail:recalls?.checkedAt?"Checked · "+displayDate(recalls.checkedAt):"Recall lookup unavailable",tone:recalls?.status==="complete"?(Number(recalls.quantity||0)>0?"risk":"note"):"unknown"},
+  {label:"Valuation data",value:valuation?.status==="complete"?"Guide figures available":"Not available",detail:valuation?.valuationDate?"Reference · "+displayDate(valuation.valuationDate):"No valuation returned",tone:valuation?.status==="complete"?"good":"unknown"},
+  {label:"Model research",value:intel?"Research complete":"In progress",detail:issues.length+" model-specific topics identified",tone:intel?"note":"unknown"}
+ ];
+ const timelineEvents=[
+  ...(vehicle.firstRegistrationDate?[{date:vehicle.firstRegistrationDate,title:"First registered",detail:"Vehicle identity data",kind:"identity"}]:[]),
+  ...motTests.map((t:any)=>({date:t.testDate,title:"MOT test · "+(t.result||"Result not supplied"),detail:[t.mileage!==null&&t.mileage!==undefined?Number(t.mileage).toLocaleString("en-GB")+" miles":null,(t.comments||[]).length?((t.comments||[]).length+" advisory / refusal note(s)"):null].filter(Boolean).join(" · "),kind:"mot"})),
+  ...(recalls?.status==="complete"&&recalls.checkedAt?[{date:recalls.checkedAt,title:"Recall information checked",detail:Number(recalls.quantity||0)+" record(s) returned",kind:"recall"}]:[]),
+  ...(valuation?.status==="complete"&&valuation.valuationDate?[{date:valuation.valuationDate,title:"Valuation reference",detail:"One Auto guide values retrieved",kind:"valuation"}]:[])
+ ].filter((e:any)=>e.date&& !Number.isNaN(new Date(e.date).getTime())).sort((a:any,b:any)=>new Date(a.date).getTime()-new Date(b.date).getTime());
  return <main className="guide-shell cw-new-report">
   <header className="topbar"><a className="brand" href="/"><span className="brand-mark">C</span><span>coverwise<span className="brand-dot">.</span></span></a><div className="save-state"><CheckCircle2 size={15}/> Private guide</div></header>
   <div className="guide-content cw-report-content">
@@ -213,7 +232,14 @@ export default function GuidePage(){
    <ReportCard title="Vehicle overview" description="Confirmed identity and specification returned for this registration." eyebrow="01 · CONFIRMED VEHICLE DETAILS">
     <div className="cw-detail-grid">{[["Vehicle",vehicleName],["Registration",vehicle.registration],["Engine",vehicle.engine],["Fuel",vehicle.fuel],["Transmission",vehicle.transmission],["Body type",vehicle.bodyType],["Colour",vehicle.colour],["First registered",vehicle.firstRegistrationDate],["Asking price",price]].map(([k,v])=><div className="cw-detail-cell" key={k}><span>{k}</span><strong>{v||"No data shown"}</strong></div>)}</div>
    </ReportCard>
-   {intel?.overview&&<ReportCard title="At a glance" description="A short research summary to help you understand this vehicle." eyebrow="RESEARCH SUMMARY"><InfoText value={intel.overview}/></ReportCard>}
+   <ReportCard title="Your vehicle at a glance" description="A quick summary of the information CoverWise could retrieve. Missing checks are clearly identified." eyebrow="REPORT SUMMARY">
+    <div className="cw-overview-grid">{summaryItems.map((item:any,i:number)=><article className={"cw-overview-tile cw-tone-"+item.tone} key={i}><div><span className="cw-overview-dot"/><b>{item.label}</b></div><strong>{item.value}</strong><small>{item.detail}</small></article>)}</div>
+    {intel?.overview&&<div className="cw-overview-note"><b>Research insight</b><InfoText value={intel.overview}/></div>}
+    {advisoryCount>0&&<p className="cw-overview-foot">{advisoryCount} MOT advisory / refusal note(s) are listed in the MOT section below. They are historical test observations, not confirmation of current faults.</p>}
+   </ReportCard>
+   {timelineEvents.length>0&&<ReportCard title="Vehicle activity timeline" description="Dated events from the records currently available to CoverWise." eyebrow="RECORDED ACTIVITY">
+    <ol className="cw-timeline">{timelineEvents.map((event:any,i:number)=><li className={"cw-timeline-event cw-timeline-"+event.kind} key={i}><span className="cw-timeline-marker"/><div><time>{displayDate(event.date)}</time><b>{event.title}</b>{event.detail&&<p>{event.detail}</p>}</div></li>)}</ol>
+   </ReportCard>}
    <ReportCard title="MOT history" description="Official MOT test outcomes, advisories and refusal notes returned by the API." eyebrow="02 · OFFICIAL TEST RECORDS">
     {motTaxLoading&&!motTax?<DataStatus>Retrieving official MOT and tax records from One Auto…</DataStatus>:motTax?.status==="complete"?
      motTests.length?motTests.map((test:any,i:number)=><article className="cw-info-box cw-mot-test" key={i}>
