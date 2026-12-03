@@ -19,12 +19,11 @@ function MileageChart({tests}:{tests:any[]}){
 
 function InfoText({value,as="p",className=""}:{value:any;as?:"p"|"span";className?:string}){
  const raw=String(value??"").trim();
- const links:string[]=[];
- const clean=raw.replace(/\[([^\]]+)\]\((https?:\/\/[^)]+)\)/g,(_m,_label,url)=>{links.push(url);return "";}).replace(/https?:\/\/[^\s)\]]+/g,(url)=>{links.push(url.replace(/[.,;]+$/,""));return "";}).replace(/\s{2,}/g," ").trim();
+ const clean=raw.replace(/\[([^\]]+)\]\((https?:\/\/[^)]+)\)/g,"$1").replace(/https?:\/\/[^\s)\]]+/g,"").replace(/\s{2,}/g," ").trim();
  const words=clean.split(/\s+/).filter(Boolean);
  const text=words.length>50?words.slice(0,50).join(" ")+"…":clean;
  const Tag=as;
- return <div className={className}><Tag>{text}</Tag>{links.length>0&&<div className="cw-inline-source"><a href={links[0]} target="_blank" rel="noreferrer">Click here for more info <ExternalLink size={13}/></a></div>}</div>;
+ return <div className={className}><Tag>{text}</Tag></div>;
 }
 
 function ReportCard({title,eyebrow,description,children}:{title:string;eyebrow?:string;description?:string;children:ReactNode}){
@@ -201,7 +200,8 @@ export default function GuidePage(){
  const vehicleName=[vehicle.year,vehicle.make,vehicle.model].filter(Boolean).join(" ")||"Vehicle guide";
  const questions=(intel?.sellerQuestions||[]).slice(0,5);
  const issues=(intel?.knownIssues||[]).slice(0,5);
- const sources=(intel?.sources||[]).filter((s:any)=>s?.url).slice(0,15);
+ const allSources=[...(intel?.sources||[]),...(negotiationAnalysis?.sources||[]),...(negotiationAnalysis?.snagAssessments||[]).flatMap((item:any)=>(item.sourceUrls||[]).map((url:string)=>({title:"Repair cost reference",url,relevance:item.snag})))];
+ const sources=allSources.filter((s:any)=>s?.url&&/^https?:\\/\\//.test(s.url)).filter((s:any,i:number,arr:any[])=>arr.findIndex((x:any)=>x.url===s.url)===i).slice(0,30);
  return <main className="guide-shell cw-new-report">
   <header className="topbar"><a className="brand" href="/"><span className="brand-mark">C</span><span>coverwise<span className="brand-dot">.</span></span></a><div className="save-state"><CheckCircle2 size={15}/> Private guide</div></header>
   <div className="guide-content cw-report-content">
@@ -302,48 +302,45 @@ export default function GuidePage(){
    <ReportCard title="Questions to ask the seller" description="Short questions to clarify condition, maintenance and supporting evidence." eyebrow="09 · COPY-READY QUESTIONS">
     {questions.length?questions.map((q:string,i:number)=><div className="cw-question-box" key={i}><span>{i+1}</span><p>{q}</p><button onClick={()=>copyQuestion(q,i)}><Copy size={14}/>{copied===i?"Copied":"Copy"}</button></div>):<DataStatus>No seller questions generated yet.</DataStatus>}
    </ReportCard>
-   <ReportCard title="Negotiation considerations" description="Record your own observations, then use evidence to discuss the asking price." eyebrow="10 · PRICE AND NEGOTIATION">
-    {intel?.negotiationPoints?.length?<><p className="cw-section-intro">Keep the discussion calm, factual and supported by evidence. Ask about each point before making an offer.</p><ul className="cw-short-list">{intel.negotiationPoints.slice(0,5).map((x:string,i:number)=><li key={i}>{x}</li>)}</ul></>:<DataStatus>Negotiation guidance has not been generated yet.</DataStatus>}
-    <div className="cw-info-box cw-snag-panel">
-     <div className="cw-snag-heading"><div><h3>Your vehicle snag list</h3><p>Add anything you have noticed on the car or in the advert. These are buyer observations, not confirmed mechanical diagnoses.</p></div><span>{snags.length}/20</span></div>
-     <div className="cw-snag-entry">
-      <input aria-label="Describe a vehicle snag" maxLength={240} value={snagDraft} onChange={e=>setSnagDraft(e.target.value)} onKeyDown={e=>{if(e.key==="Enter"){e.preventDefault();addSnag();}}} placeholder="e.g. Scuff on front passenger alloy" />
-      <button type="button" onClick={addSnag} disabled={!snagDraft.trim()||snags.length>=20}>Add snag</button>
-     </div>
-     {snags.length?<ul className="cw-snag-list">{snags.map((snag:string,i:number)=><li key={i}><span>{snag}</span><button type="button" aria-label={"Remove snag "+(i+1)} onClick={()=>removeSnag(i)}>Remove</button></li>)}</ul>:<p className="cw-snag-empty">No snags added yet. Add cosmetic, interior, tyre, warning-light or mechanical concerns you have actually observed.</p>}
-     <div className="cw-snag-save-row"><button type="button" className="save-btn" onClick={saveSnags} disabled={snagSaving}>{snagSaving?"Saving…":"Save snag list"}</button><span aria-live="polite">{snagSaveMessage}</span></div>
-     <div className="cw-snag-generate-row"><button type="button" className="cw-primary cw-snag-generate" onClick={generateNegotiation} disabled={analysisLoading||vehicle.negotiationStatus==="pending"||snagSaving||snags.length===0}>{analysisLoading?"Starting AI research…":vehicle.negotiationStatus==="pending"?"AI research in progress…":"Generate AI repair & offer analysis"}</button><span>Uses your saved snags, available valuation and vehicle records</span></div>
-     {analysisError&&<DataStatus>{analysisError}</DataStatus>}
-     {vehicle.negotiationStatus==="pending"&&<DataStatus>AI is researching UK repair costs and preparing your negotiation analysis. This can take a little while; you can leave this page open.</DataStatus>}
-     {vehicle.negotiationStatus==="failed"&&<button type="button" className="save-btn" onClick={generateNegotiation} disabled={analysisLoading}>Retry AI analysis</button>}
-     <p className="cw-muted">AI estimates are evidence-led guidance, not garage quotations or confirmed diagnoses. Unsupported costs and offer figures will be left blank.</p>
+   <ReportCard title="Your negotiation plan" description="Turn the issues you have actually spotted into a clear, evidence-led buying decision." eyebrow="10 · PRICE, REPAIRS & OFFER">
+    <div className="cw-neg-intro">
+     <div><span className="cw-neg-label">SELLER'S ASKING PRICE</span><strong>{price}</strong></div>
+     <p>Add the car's real-world snags below. CoverWise will assess likely repair implications, compare available guide values and build a practical offer strategy.</p>
     </div>
-    {negotiationAnalysis&&<div className="cw-info-box cw-negotiation-results">
-     <div className="cw-snag-heading"><div><h3>AI snag & negotiation analysis</h3><InfoText value={negotiationAnalysis.summary}/></div><span>{negotiationAnalysis.researchedAt?displayDate(negotiationAnalysis.researchedAt):"Research complete"}</span></div>
-     {negotiationAnalysis.snagAssessments?.map((item:any,i:number)=><article className="cw-cost-row" key={i}>
-      <h4>{item.snag}</h4><InfoText value={item.interpretation}/>
-      <div className="cw-cost-values">{item.repairLow!==null&&item.repairHigh!==null?<strong>{Number(item.repairLow).toLocaleString("en-GB",{style:"currency",currency:"GBP",maximumFractionDigits:0})} – {Number(item.repairHigh).toLocaleString("en-GB",{style:"currency",currency:"GBP",maximumFractionDigits:0})}</strong>:<strong>Cost not reliably priced</strong>}<span>{item.confidence==="supported"?"Source-supported":item.confidence==="indicative"?"Indicative estimate":"Unpriced"}</span></div>
-      <p className="cw-muted">{item.costBasis}</p>
-      {item.sourceUrls?.map((url:string,j:number)=><a className="cw-cost-source" href={url} target="_blank" rel="noreferrer" key={j}>Repair cost source {j+1} <ExternalLink size={12}/></a>)}
-     </article>)}
-     <h4 className="cw-offer-title">Suggested negotiation position</h4>
-     <div className="cw-detail-grid">
-      {[
-       ["Opening offer",negotiationAnalysis.openingOffer],
-       ["Target purchase price",negotiationAnalysis.targetPrice],
-       ["Maximum price",negotiationAnalysis.maximumPrice]
-      ].map(([label,value])=><div className="cw-detail-cell" key={String(label)}><span>{label}</span><strong>{value===null||value===undefined?"Not enough evidence":Number(value).toLocaleString("en-GB",{style:"currency",currency:"GBP",maximumFractionDigits:0})}</strong></div>)}
-     </div>
-     <InfoText value={negotiationAnalysis.valuationContext}/><InfoText value={negotiationAnalysis.offerRationale}/>
-     <div className="cw-negotiation-script"><b>Suggested message to the seller</b><p>{negotiationAnalysis.negotiationMessage}</p><button type="button" onClick={()=>copyQuestion(negotiationAnalysis.negotiationMessage,99)}><Copy size={14}/>{copied===99?"Copied":"Copy message"}</button></div>
-     {negotiationAnalysis.limitations?.length>0&&<><b>Important limitations</b><ul className="cw-short-list">{negotiationAnalysis.limitations.map((item:string,i:number)=><li key={i}>{item}</li>)}</ul></>}
-     {negotiationAnalysis.sources?.length>0&&<div className="cw-cost-sources"><b>Research sources</b>{negotiationAnalysis.sources.map((source:any,i:number)=><a href={source.url} target="_blank" rel="noreferrer" key={i}>{source.title||source.url} <ExternalLink size={12}/><small>{source.relevance}</small></a>)}</div>}
-     <button type="button" className="save-btn" onClick={generateNegotiation} disabled={analysisLoading||vehicle.negotiationStatus==="pending"}>{analysisLoading?"Starting…":"Refresh AI analysis"}</button>
+    {intel?.negotiationPoints?.length>0&&<div className="cw-neg-advice"><h3>Points worth discussing</h3><ul>{intel.negotiationPoints.slice(0,5).map((x:string,i:number)=><li key={i}>{x}</li>)}</ul></div>}
+    <div className="cw-info-box cw-snag-panel">
+     <div className="cw-snag-heading"><div><h3>Your inspection snag list</h3><p>Only add things you or the seller have actually identified. Each item will be assessed separately.</p></div><span>{snags.length}/20</span></div>
+     <div className="cw-snag-entry"><input aria-label="Describe a vehicle snag" maxLength={240} value={snagDraft} onChange={e=>setSnagDraft(e.target.value)} onKeyDown={e=>{if(e.key==="Enter"){e.preventDefault();addSnag();}}} placeholder="e.g. Front alloy kerbed, oil leak visible…" /><button type="button" onClick={addSnag} disabled={!snagDraft.trim()||snags.length>=20}>Add item</button></div>
+     {snags.length?<ul className="cw-snag-list">{snags.map((snag:string,i:number)=><li key={i}><span>{snag}</span><button type="button" aria-label={"Remove snag "+(i+1)} onClick={()=>removeSnag(i)}>Remove</button></li>)}</ul>:<p className="cw-snag-empty">Your list is empty. Add visible damage, interior wear, tyre concerns, warning lights or mechanical symptoms.</p>}
+     <div className="cw-snag-save-row"><button type="button" className="save-btn" onClick={saveSnags} disabled={snagSaving}>{snagSaving?"Saving…":"Save inspection list"}</button><span aria-live="polite">{snagSaveMessage}</span></div>
+     <div className="cw-snag-generate-row"><button type="button" className="cw-primary cw-snag-generate" onClick={generateNegotiation} disabled={analysisLoading||vehicle.negotiationStatus==="pending"||snagSaving||snags.length===0}>{analysisLoading?"Starting analysis…":vehicle.negotiationStatus==="pending"?"Building your plan…":negotiationAnalysis?"Update negotiation plan":"Build my negotiation plan"}</button><span>Uses your saved observations, vehicle valuation and available records</span></div>
+     {analysisError&&<DataStatus>{analysisError}</DataStatus>}
+     {vehicle.negotiationStatus==="pending"&&<div className="cw-neg-progress">Researching repair costs and preparing your buying position…</div>}
+     {vehicle.negotiationStatus==="failed"&&<button type="button" className="save-btn" onClick={generateNegotiation} disabled={analysisLoading}>Retry analysis</button>}
+    </div>
+    {negotiationAnalysis&&<div className="cw-neg-results">
+     <div className="cw-neg-results-head"><div><span className="cw-neg-label">YOUR BUYING STRATEGY</span><h3>Negotiation breakdown</h3><InfoText value={negotiationAnalysis.summary}/></div><span className="cw-neg-date">{negotiationAnalysis.researchedAt?displayDate(negotiationAnalysis.researchedAt):"Research complete"}</span></div>
+     {negotiationAnalysis.snagAssessments?.length>0&&<section className="cw-neg-subsection"><h4>1. What could the snags cost?</h4><p className="cw-neg-caption">Indicative repair allowances only. A garage inspection and quote should confirm the actual work.</p>
+      {negotiationAnalysis.snagAssessments.map((item:any,i:number)=><article className="cw-neg-repair" key={i}><div className="cw-neg-repair-top"><div><span className="cw-neg-step">SNAG {i+1}</span><h5>{item.snag}</h5></div><strong>{item.repairLow!==null&&item.repairHigh!==null?Number(item.repairLow).toLocaleString("en-GB",{style:"currency",currency:"GBP",maximumFractionDigits:0})+" – "+Number(item.repairHigh).toLocaleString("en-GB",{style:"currency",currency:"GBP",maximumFractionDigits:0}):"Not priced"}</strong></div><InfoText value={item.interpretation}/><div className="cw-neg-evidence"><span>{item.confidence==="supported"?"Source-supported range":item.confidence==="indicative"?"Indicative range":"No reliable price found"}</span><span>{item.costBasis}</span></div></article>)}
+     </section>}
+     <section className="cw-neg-subsection"><h4>2. Your price position</h4>
+      <div className="cw-neg-price-grid">
+       <div><span>Opening offer</span><strong>{negotiationAnalysis.openingOffer===null||negotiationAnalysis.openingOffer===undefined?"—":Number(negotiationAnalysis.openingOffer).toLocaleString("en-GB",{style:"currency",currency:"GBP",maximumFractionDigits:0})}</strong><small>Where to start the conversation</small></div>
+       <div className="cw-neg-price-target"><span>Target purchase price</span><strong>{negotiationAnalysis.targetPrice===null||negotiationAnalysis.targetPrice===undefined?"—":Number(negotiationAnalysis.targetPrice).toLocaleString("en-GB",{style:"currency",currency:"GBP",maximumFractionDigits:0})}</strong><small>Your preferred buying figure</small></div>
+       <div><span>Maximum price</span><strong>{negotiationAnalysis.maximumPrice===null||negotiationAnalysis.maximumPrice===undefined?"—":Number(negotiationAnalysis.maximumPrice).toLocaleString("en-GB",{style:"currency",currency:"GBP",maximumFractionDigits:0})}</strong><small>Do not exceed without reassessing</small></div>
+      </div>
+      <InfoText value={negotiationAnalysis.valuationContext}/><InfoText value={negotiationAnalysis.offerRationale}/>
+      {(!negotiationAnalysis.openingOffer&&!negotiationAnalysis.targetPrice&&!negotiationAnalysis.maximumPrice)&&<DataStatus>There is not enough reliable valuation or repair evidence to recommend figures. Use the repair findings and obtain quotes before negotiating.</DataStatus>}
+     </section>
+     <section className="cw-neg-subsection"><h4>3. How to approach the seller</h4><div className="cw-neg-script"><InfoText value={negotiationAnalysis.negotiationMessage}/><button type="button" onClick={()=>copyQuestion(negotiationAnalysis.negotiationMessage,99)}><Copy size={15}/>{copied===99?"Copied":"Copy message to seller"}</button></div></section>
+     {negotiationAnalysis.limitations?.length>0&&<section className="cw-neg-subsection"><h4>Before you make an offer</h4><ul className="cw-neg-limitations">{negotiationAnalysis.limitations.map((item:string,i:number)=><li key={i}>{item}</li>)}</ul></section>}
+     <p className="cw-neg-disclaimer">Repair ranges are estimates, not quotations. Do not treat suspected issues as confirmed faults. Confirm condition and costs before agreeing a price.</p>
     </div>}
    </ReportCard>
-   <ReportCard title="Additional links and research sources" description="Sources used to prepare the model research and buyer guidance." eyebrow="11 · SOURCES">
-    {sources.length?<div className="cw-source-list">{sources.map((s:any,i:number)=><a key={i} href={s.url} target="_blank" rel="noreferrer"><span>{s.title||"Research source"}</span><ExternalLink size={15}/></a>)}</div>:<DataStatus>No additional links shown.</DataStatus>}
-    {intel?.researchedAt&&<p className="cw-muted">Research generated {new Date(intel.researchedAt).toLocaleDateString("en-GB")}.</p>}
+   <ReportCard title="Research & reference links" description="All external sources used across this report are collected here." eyebrow="11 · ALL SOURCES">
+    {sources.length?<div className="cw-source-list">{sources.map((s:any,i:number)=><a key={i} href={s.url} target="_blank" rel="noreferrer"><span>{s.title||"Reference source"}{s.relevance&&<small>{s.relevance}</small>}</span><span className="cw-source-action">Open source <ExternalLink size={14}/></span></a>)}</div>:<DataStatus>No external research links were returned for this report.</DataStatus>}
+    {intel?.researchedAt&&<p className="cw-muted">Vehicle research generated {displayDate(intel.researchedAt)}.</p>}
+    {negotiationAnalysis?.researchedAt&&<p className="cw-muted">Negotiation research generated {displayDate(negotiationAnalysis.researchedAt)}.</p>}
    </ReportCard>
    <div className="cw-report-footnote"><b>Important:</b> A missing data result is not a clean result. General model research does not diagnose this individual vehicle. Have safety-critical concerns checked by a qualified specialist.</div>
   </div>
