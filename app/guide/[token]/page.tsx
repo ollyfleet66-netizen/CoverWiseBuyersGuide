@@ -34,6 +34,12 @@ export default function GuidePage(){
  }
  useEffect(()=>{load().catch(e=>setError(e.message)).finally(()=>setLoading(false));},[token]);
  useEffect(()=>{
+  if(!loading&&vehicle.registration&&!vehicle.motTax&&!motTaxRequested.current){
+   motTaxRequested.current=true;
+   loadMotTax();
+  }
+ },[loading,vehicle.registration,vehicle.motTax,token]);
+ useEffect(()=>{
   if(loading||vehicle.intelligenceStatus!=="pending")return;
   const t=window.setInterval(()=>{load().catch(()=>{});},5000);
   return()=>window.clearInterval(t);
