@@ -229,3 +229,27 @@
 .cw-snag-save-row{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin-top:14px}
 .cw-snag-save-row>span{font-size:11px;color:#718078}
 @media(max-width:650px){.cw-snag-entry{flex-direction:column}.cw-snag-entry button{min-height:42px}.cw-snag-list li{align-items:flex-start}}
+
+
+/* AI snag pricing and negotiation results */
+.cw-snag-generate-row{display:grid;gap:8px;margin-top:16px}
+.cw-snag-generate{width:100%;max-width:380px;cursor:pointer}
+.cw-snag-generate:disabled{opacity:.6;cursor:wait}
+.cw-snag-generate-row>span{font-size:11px;color:#849188}
+.cw-negotiation-results{margin-top:15px;background:#fff}
+.cw-cost-row{border-top:1px solid #e6ece7;padding:15px 0}
+.cw-cost-row h4{font:700 15px Arial,Helvetica,sans-serif;color:#20372f;margin:0 0 7px}
+.cw-cost-row>p{font-size:13px!important;margin:0 0 8px!important}
+.cw-cost-values{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;margin:9px 0}
+.cw-cost-values strong{font-size:16px;color:#1d6a58}
+.cw-cost-values span{font-size:10px;font-weight:800;color:#63736b;background:#eff3ef;border-radius:20px;padding:5px 8px}
+.cw-cost-source,.cw-cost-sources a{display:inline-flex;align-items:center;gap:5px;margin:4px 12px 4px 0;color:#1d6a58;font-size:11px;font-weight:700;text-decoration:none}
+.cw-offer-title{font:700 18px Arial,Helvetica,sans-serif;color:#20372f;margin:22px 0 6px}
+.cw-negotiation-script{background:#f4f7f4;border:1px solid #e1e9e2;border-radius:9px;padding:15px;margin:14px 0}
+.cw-negotiation-script>b{font-size:13px;color:#29483a}
+.cw-negotiation-script p{font-size:14px!important;white-space:pre-wrap;margin:8px 0 12px!important}
+.cw-negotiation-script button{display:inline-flex;align-items:center;gap:7px;border:1px solid #dce6df;background:#fff;color:#28644f;border-radius:7px;padding:8px 10px;font-size:11px;font-weight:700}
+.cw-cost-sources{display:grid;gap:7px;margin:16px 0}
+.cw-cost-sources>b{font-size:13px;color:#29483a}
+.cw-cost-sources a{display:grid;grid-template-columns:1fr auto;align-items:center;gap:2px 8px;margin:0;padding:10px 12px;border:1px solid #e3eae5;border-radius:7px}
+.cw-cost-sources a small{grid-column:1/-1;color:#849188;font-size:10px;font-weight:400}
