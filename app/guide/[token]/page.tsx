@@ -1,9 +1,14 @@
 "use client";
-import {useEffect,useRef,useState} from "react";
+import {useEffect,useRef,useState,type ReactNode} from "react";
 import {useParams} from "next/navigation";
 import {CheckCircle2,Printer,ExternalLink,Copy,RefreshCw} from "lucide-react";
 
 type AnyRecord=Record<string,any>;
+function displayDate(value:string){
+ if(!value)return "Not recorded";
+ const date=new Date(value);
+ return Number.isNaN(date.getTime())?value:date.toLocaleDateString("en-GB");
+}
 function MileageChart({tests}:{tests:any[]}){
  const readings=tests.filter(t=>t.mileage!==null&&t.mileage!==undefined&&Number.isFinite(Number(t.mileage))).slice().sort((a,b)=>new Date(a.testDate).getTime()-new Date(b.testDate).getTime());
  if(readings.length<2)return <DataStatus>At least two recorded MOT mileage readings are needed to draw a mileage trend.</DataStatus>;
@@ -11,10 +16,10 @@ function MileageChart({tests}:{tests:any[]}){
  const coords=values.map((value,i)=>({x:34+(i/(values.length-1))*532,y:140-((value-min)/range)*100,value,date:readings[i].testDate}));
  return <div className="cw-mileage-chart"><svg viewBox="0 0 600 180" role="img" aria-label="MOT mileage readings over time"><line x1="34" y1="140" x2="566" y2="140" stroke="currentColor" opacity=".2"/><line x1="34" y1="40" x2="566" y2="40" stroke="currentColor" opacity=".12"/><polyline points={coords.map(p=>p.x+","+p.y).join(" ")} fill="none" stroke="#16745d" strokeWidth="4" strokeLinecap="round" strokeLinejoin="round"/>{coords.map((p,i)=><g key={i}><circle cx={p.x} cy={p.y} r="5" fill="#16745d"/><title>{p.date}: {p.value.toLocaleString("en-GB")} miles</title></g>)}<text x="34" y="164" fontSize="11" fill="currentColor">{readings[0].testDate}</text><text x="566" y="164" textAnchor="end" fontSize="11" fill="currentColor">{readings[readings.length-1].testDate}</text></svg><div className="cw-mileage-points">{coords.map((p,i)=><span key={i}>{p.date} · <b>{p.value.toLocaleString("en-GB")} mi</b></span>)}</div></div>;
 }
-function ReportCard({title,eyebrow,children}:{title:string;eyebrow?:string;children:React.ReactNode}){
+function ReportCard({title,eyebrow,children}:{title:string;eyebrow?:string;children:ReactNode}){
  return <section className="cw-report-card"><div className="cw-card-eyebrow">{eyebrow||"COVERWISE REPORT"}</div><h2>{title}</h2><div className="cw-card-content">{children}</div></section>;
 }
-function DataStatus({children="No data shown"}:{children?:React.ReactNode}){
+function DataStatus({children="No data shown"}:{children?:ReactNode}){
  return <p className="cw-empty-state">{children}</p>;
 }
 export default function GuidePage(){
