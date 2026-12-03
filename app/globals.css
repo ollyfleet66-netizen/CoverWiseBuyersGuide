@@ -261,3 +261,54 @@
 .cw-severity-high{background:#fee4e2;color:#b42318}
 .cw-severity-medium{background:#fff0d6;color:#975a00}
 .cw-severity-low{background:#e8f3ee;color:#176b50}
+
+/* CoverWise report: compact, clearly labelled inspection-report layout */
+.cw-report-content{max-width:980px!important}
+.cw-report-card{padding:0!important;overflow:hidden;border:1px solid #dfe7e1;border-radius:12px;margin-bottom:14px;box-shadow:0 3px 12px rgba(24,48,37,.025)}
+.cw-report-card-head{display:flex;align-items:flex-start;justify-content:space-between;padding:17px 21px 14px;border-bottom:1px solid #e9eeea;background:#fff}
+.cw-report-card-head>div{min-width:0}
+.cw-report-card .cw-card-eyebrow{font-size:9px;letter-spacing:1.15px;margin:0 0 5px;color:#718178}
+.cw-report-card> .cw-report-card-head h2{font:750 20px/1.2 Arial,Helvetica,sans-serif;letter-spacing:-.3px;color:#1b342b;margin:0}
+.cw-card-description{font-size:12px!important;line-height:1.45!important;color:#77857d!important;margin:6px 0 0!important;max-width:690px}
+.cw-card-content{padding:15px 21px 18px;font-size:13px;line-height:1.5;color:#40534b}
+.cw-card-content p{font-size:13px;line-height:1.5;margin:0 0 8px}
+.cw-card-content .cw-section-intro{font-size:12px!important;line-height:1.45!important;color:#697970;margin:0 0 12px!important}
+.cw-info-box{padding:13px 15px;margin:0 0 9px;border-radius:8px;background:#fbfcfb}
+.cw-info-box h3{font-size:15px;line-height:1.3;margin:0 0 6px}
+.cw-info-sub{margin-top:9px}
+.cw-info-sub>b{font-size:11px;text-transform:uppercase;letter-spacing:.45px;color:#75847b;margin-bottom:3px}
+.cw-info-sub p{font-size:12px;line-height:1.45;margin:0}
+.cw-info-meta{font-size:11px;line-height:1.4;margin-top:9px;padding-top:8px}
+.cw-short-list{gap:6px}
+.cw-short-list li{font-size:13px;line-height:1.45}
+.cw-detail-grid{gap:0 15px}
+.cw-detail-cell{padding:10px 0;gap:3px}
+.cw-detail-cell span{font-size:10px;text-transform:uppercase;letter-spacing:.35px}
+.cw-detail-cell strong{font-size:13px;line-height:1.35}
+.cw-empty-state{font-size:12px!important;line-height:1.45!important;padding:11px 13px}
+.cw-question-box{padding:9px 11px;margin-bottom:7px}
+.cw-question-box p{font-size:12px!important;line-height:1.4!important}
+.cw-mot-test{padding:12px 14px}
+.cw-mot-test-head h3{font-size:14px}
+.cw-mot-test .cw-short-list li{font-size:12px}
+.cw-mileage-points span{font-size:10px}
+.cw-cost-row{padding:11px 0}
+.cw-cost-row>p{font-size:12px!important;line-height:1.45!important}
+.cw-cost-values strong{font-size:14px}
+.cw-snag-heading h3{font-size:16px}
+.cw-snag-heading p{font-size:12px!important}
+.cw-report-footnote{font-size:11px}
+@media(max-width:650px){
+ .cw-report-card-head{padding:14px 15px 11px}
+ .cw-report-card>.cw-report-card-head h2{font-size:18px}
+ .cw-card-description{font-size:11px!important}
+ .cw-card-content{padding:12px 15px 15px}
+ .cw-card-content p{font-size:12px;line-height:1.45}
+ .cw-info-box{padding:11px 12px}
+ .cw-info-box h3{font-size:14px}
+ .cw-detail-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
+}
+@media print{
+ .cw-report-card{break-inside:avoid}
+ .cw-report-card-head{background:#f8faf8!important;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+}
