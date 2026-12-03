@@ -23,7 +23,7 @@ export async function POST(_req: NextRequest, { params }: { params: Promise<{ to
   const apiKey = process.env.ONEAUTO_API_KEY;
   if (!apiKey) return NextResponse.json({ error: "One Auto API is not configured. Add ONEAUTO_API_KEY in Vercel Preview." }, { status: 503 });
 
-  const registration = String(vehicle.registration || "").toUpperCase().replace(/\\s+/g, "");
+  const registration = String(vehicle.registration || "").toUpperCase().replace(/\s+/g, "");
   if (!/^[A-Z0-9]{2,8}$/.test(registration)) return NextResponse.json({ error: "The guide does not contain a valid vehicle registration." }, { status: 422 });
 
   const url = new URL("https://api.oneautoapi.com/ukvehicledata/valuationfromvrm/v2");
