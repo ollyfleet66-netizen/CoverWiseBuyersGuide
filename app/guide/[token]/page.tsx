@@ -31,6 +31,8 @@ export default function GuidePage(){
  const [copied,setCopied]=useState<number|null>(null);
  const [motTaxLoading,setMotTaxLoading]=useState(false);
  const motTaxRequested=useRef(false);
+ const recallsRequested=useRef(false);
+ const [recallsLoading,setRecallsLoading]=useState(false);
  async function load(){
   const r=await fetch("/api/guides/"+token,{cache:"no-store"});
   const d=await r.json();
@@ -44,6 +46,12 @@ export default function GuidePage(){
    loadMotTax();
   }
  },[loading,vehicle.registration,vehicle.motTax,token]);
+ useEffect(()=>{
+  if(!loading&&vehicle.registration&&!vehicle.recalls&&!recallsRequested.current){
+   recallsRequested.current=true;
+   loadRecalls();
+  }
+ },[loading,vehicle.registration,vehicle.recalls,token]);
  useEffect(()=>{
   if(loading||vehicle.intelligenceStatus!=="pending")return;
   const t=window.setInterval(()=>{load().catch(()=>{});},5000);
@@ -60,6 +68,17 @@ export default function GuidePage(){
    setVehicle(v=>({...v,motTax:{status:"failed",error:e instanceof Error?e.message:"MOT and tax lookup failed."}}));
   }finally{setMotTaxLoading(false);}
  }
+ async function loadRecalls(){
+  setRecallsLoading(true);
+  try{
+   const r=await fetch("/api/guides/"+token+"/recalls",{method:"POST"});
+   const d=await r.json();
+   if(!r.ok)throw new Error(d.error||"Recall information could not be retrieved.");
+   setVehicle(v=>({...v,recalls:d.recalls}));
+  }catch(e){
+   setVehicle(v=>({...v,recalls:{status:"failed",error:e instanceof Error?e.message:"Recall lookup failed."}}));
+  }finally{setRecallsLoading(false);}
+ }
  async function retryResearch(){
   setRetrying(true);
   try{const r=await fetch("/api/guides/"+token,{method:"POST"});const d=await r.json();if(!r.ok)throw new Error(d.error||"Research could not be restarted.");setVehicle(v=>({...v,intelligenceStatus:d.status||"pending",intelligenceError:null}));}
@@ -74,6 +93,7 @@ export default function GuidePage(){
  if(error)return <div className="loading-screen"><div className="error-panel"><h2>Guide unavailable</h2><p>{error}</p><a href="/">Return to CoverWise</a></div></div>;
  const intel=vehicle.intelligence;
  const motTax=vehicle.motTax;
+ const recalls=vehicle.recalls;
  const motTests=Array.isArray(motTax?.motTests)?motTax.motTests:[];
  const vehicleFindings=motTests.flatMap((test:any)=>(test.comments||[]).map((comment:any)=>({date:test.testDate,result:test.result,type:comment.type,text:comment.text})));
  const price=Number(vehicle.price||0).toLocaleString("en-GB",{style:"currency",currency:"GBP",maximumFractionDigits:0});
@@ -108,7 +128,13 @@ export default function GuidePage(){
    <ReportCard title="Tax status" eyebrow="04 · DVLA STATUS">
     {motTax?.status==="complete"?<div className="cw-detail-grid"><div className="cw-detail-cell"><span>Tax status</span><strong>{motTax.taxStatus||"Not supplied by API"}</strong></div><div className="cw-detail-cell"><span>Tax expiry date</span><strong>{motTax.taxExpiryDate?new Date(motTax.taxExpiryDate).toLocaleDateString("en-GB"):"Not supplied by API"}</strong></div></div>:<DataStatus>Tax status has not been confirmed. A missing result is not evidence that the vehicle is taxed.</DataStatus>}
    </ReportCard>
-   <ReportCard title="Vehicle recalls" eyebrow="05 · SAFETY RECALL INFORMATION"><DataStatus>No recall data shown. This does not mean the vehicle has no outstanding recalls.</DataStatus></ReportCard>
+   <ReportCard title="Vehicle recalls" eyebrow="05 · SAFETY RECALL INFORMATION">
+    {recallsLoading&&!recalls?<DataStatus>Checking the vehicle registration against One Auto recall data…</DataStatus>:recalls?.status==="complete"?
+     <><div className="cw-detail-grid"><div className="cw-detail-cell"><span>Recall status</span><strong>{recalls.recallStatus===null?"Status not supplied":String(recalls.recallStatus)}</strong></div><div className="cw-detail-cell"><span>Recall records returned</span><strong>{Number(recalls.quantity||0)}</strong></div><div className="cw-detail-cell"><span>Checked</span><strong>{displayDate(recalls.checkedAt)}</strong></div></div>
+      {recalls.items?.length?recalls.items.map((item:any,i:number)=><article className="cw-info-box" key={i}><h3>Recall {i+1}</h3><p>{item.description}</p></article>):<DataStatus>The lookup completed and returned no recall descriptions. Confirm any outstanding work with the manufacturer.</DataStatus>}
+     </>:recalls?.status==="failed"?<><DataStatus>{recalls.error||"Recall information could not be retrieved."}</DataStatus><button className="save-btn" onClick={loadRecalls} disabled={recallsLoading}><RefreshCw size={14}/>{recallsLoading?"Retrying…":"Retry recall check"}</button></>:<DataStatus>Recall information has not yet been retrieved. A missing result does not mean there are no outstanding recalls.</DataStatus>}
+    {recalls?.status==="complete"&&<p className="cw-muted">Recall information supplied by One Auto API. Confirm outstanding recall work with the vehicle manufacturer.</p>}
+   </ReportCard>
    {vehicle.buyerDescription&&<ReportCard title="Information supplied with the advert" eyebrow="BUYER-SUPPLIED · NOT VERIFIED"><p>{vehicle.buyerDescription}</p><p className="cw-muted">This is supplied information, not independently verified fact.</p></ReportCard>}
    <ReportCard title="Common issues to understand" eyebrow="06 · MODEL-SPECIFIC RESEARCH">
     {intel ? (
