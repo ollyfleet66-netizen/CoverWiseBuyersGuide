@@ -16,8 +16,8 @@ function MileageChart({tests}:{tests:any[]}){
  const coords=values.map((value,i)=>({x:34+(i/(values.length-1))*532,y:140-((value-min)/range)*100,value,date:readings[i].testDate}));
  return <div className="cw-mileage-chart"><svg viewBox="0 0 600 180" role="img" aria-label="MOT mileage readings over time"><line x1="34" y1="140" x2="566" y2="140" stroke="currentColor" opacity=".2"/><line x1="34" y1="40" x2="566" y2="40" stroke="currentColor" opacity=".12"/><polyline points={coords.map(p=>p.x+","+p.y).join(" ")} fill="none" stroke="#16745d" strokeWidth="4" strokeLinecap="round" strokeLinejoin="round"/>{coords.map((p,i)=><g key={i}><circle cx={p.x} cy={p.y} r="5" fill="#16745d"/><title>{p.date}: {p.value.toLocaleString("en-GB")} miles</title></g>)}<text x="34" y="164" fontSize="11" fill="currentColor">{readings[0].testDate}</text><text x="566" y="164" textAnchor="end" fontSize="11" fill="currentColor">{readings[readings.length-1].testDate}</text></svg><div className="cw-mileage-points">{coords.map((p,i)=><span key={i}>{p.date} · <b>{p.value.toLocaleString("en-GB")} mi</b></span>)}</div></div>;
 }
-function ReportCard({title,eyebrow,children}:{title:string;eyebrow?:string;children:ReactNode}){
- return <section className="cw-report-card"><div className="cw-card-eyebrow">{eyebrow||"COVERWISE REPORT"}</div><h2>{title}</h2><div className="cw-card-content">{children}</div></section>;
+function ReportCard({title,eyebrow,description,children}:{title:string;eyebrow?:string;description?:string;children:ReactNode}){
+ return <section className="cw-report-card"><header className="cw-report-card-head"><div><div className="cw-card-eyebrow">{eyebrow||"COVERWISE REPORT"}</div><h2>{title}</h2>{description&&<p className="cw-card-description">{description}</p>}</div></header><div className="cw-card-content">{children}</div></section>;
 }
 function DataStatus({children="No data shown"}:{children?:ReactNode}){
  return <p className="cw-empty-state">{children}</p>;
@@ -199,10 +199,10 @@ export default function GuidePage(){
     <div className="vehicle-hero-copy"><div className="guide-kicker">COVERWISE · BUYER'S SAFETY GUIDE</div><h1>{vehicleName}</h1><p>{[vehicle.registration,vehicle.engine,vehicle.fuel,vehicle.transmission].filter(Boolean).join(" · ")}</p><div className="vehicle-hero-price"><span>SELLER'S ASKING PRICE</span><strong>{price}</strong></div><small>Independent buying guidance based on the information available. It is not a mechanical inspection or guarantee.</small></div>
     <div className="vehicle-hero-art"><span>BUY SMARTER · BUY SAFER</span><div style={{fontSize:90}}>🚘</div><span>{vehicle.colour||"VEHICLE OVERVIEW"}</span></div>
    </section>
-   <ReportCard title="Vehicle overview" eyebrow="01 · CONFIRMED VEHICLE DETAILS">
+   <ReportCard title="Vehicle overview" description="Confirmed identity and specification returned for this registration." eyebrow="01 · CONFIRMED VEHICLE DETAILS">
     <div className="cw-detail-grid">{[["Vehicle",vehicleName],["Registration",vehicle.registration],["Engine",vehicle.engine],["Fuel",vehicle.fuel],["Transmission",vehicle.transmission],["Body type",vehicle.bodyType],["Colour",vehicle.colour],["First registered",vehicle.firstRegistrationDate],["Asking price",price]].map(([k,v])=><div className="cw-detail-cell" key={k}><span>{k}</span><strong>{v||"No data shown"}</strong></div>)}</div>
    </ReportCard>
-   <ReportCard title="MOT history" eyebrow="02 · OFFICIAL TEST RECORDS">
+   <ReportCard title="MOT history" description="Official MOT test outcomes, advisories and refusal notes returned by the API." eyebrow="02 · OFFICIAL TEST RECORDS">
     {motTaxLoading&&!motTax?<DataStatus>Retrieving official MOT and tax records from One Auto…</DataStatus>:motTax?.status==="complete"?
      motTests.length?motTests.map((test:any,i:number)=><article className="cw-info-box cw-mot-test" key={i}>
       <div className="cw-mot-test-head"><div><h3>{displayDate(test.testDate)}</h3><span>{test.expiryDate?"Expiry: "+displayDate(test.expiryDate):"No expiry date supplied"}</span></div><strong className={String(test.result).toUpperCase()==="PASS"?"cw-mot-pass":String(test.result).toUpperCase()==="FAIL"?"cw-mot-fail":"cw-mot-unknown"}>{test.result||"Result not supplied"}</strong></div>
@@ -212,13 +212,13 @@ export default function GuidePage(){
      :motTax?.status==="failed"?<><DataStatus>{motTax.error||"MOT and tax records could not be retrieved."}</DataStatus><button className="save-btn" onClick={loadMotTax} disabled={motTaxLoading}><RefreshCw size={14}/>{motTaxLoading?"Retrying…":"Retry MOT and tax lookup"}</button></>:<DataStatus>{motTaxLoading?"Retrieving official MOT and tax records…":"MOT records have not been retrieved yet."}</DataStatus>}
     {motTax?.status==="complete"&&<p className="cw-muted">Retrieved {new Date(motTax.checkedAt).toLocaleDateString("en-GB")} · Source: One Auto API</p>}
    </ReportCard>
-   <ReportCard title="MOT mileage history" eyebrow="03 · RECORDED TEST MILEAGES">
+   <ReportCard title="MOT mileage history" description="Mileage values recorded at previous MOT tests; not a live mileage check." eyebrow="03 · RECORDED TEST MILEAGES">
     {motTax?.status==="complete"?<MileageChart tests={motTests}/>:<DataStatus>MOT mileage readings will appear here when the official records are available.</DataStatus>}
    </ReportCard>
-   <ReportCard title="Tax status" eyebrow="04 · DVLA STATUS">
+   <ReportCard title="Tax status" description="DVLA tax status and expiry information where supplied." eyebrow="04 · DVLA STATUS">
     {motTax?.status==="complete"?<div className="cw-detail-grid"><div className="cw-detail-cell"><span>Tax status</span><strong>{motTax.taxStatus||"Not supplied by API"}</strong></div><div className="cw-detail-cell"><span>Tax expiry date</span><strong>{motTax.taxExpiryDate?new Date(motTax.taxExpiryDate).toLocaleDateString("en-GB"):"Not supplied by API"}</strong></div></div>:<DataStatus>Tax status has not been confirmed. A missing result is not evidence that the vehicle is taxed.</DataStatus>}
    </ReportCard>
-   <ReportCard title="Vehicle valuation" eyebrow="06 · ONE AUTO VALUATION DATA">
+   <ReportCard title="Vehicle valuation" description="Guide values from One Auto, not a guaranteed selling price." eyebrow="06 · ONE AUTO VALUATION DATA">
     {valuationLoading&&!valuation?<DataStatus>Retrieving vehicle valuation figures from One Auto…</DataStatus>:valuation?.status==="complete"?<>
      {valuation.vehicleDescription&&<p className="cw-section-intro">{valuation.vehicleDescription}</p>}
      <div className="cw-detail-grid">
@@ -238,7 +238,7 @@ export default function GuidePage(){
     </>:valuation?.status==="failed"?<><DataStatus>{valuation.error||"Vehicle valuation data could not be retrieved."}</DataStatus><button className="save-btn" onClick={loadValuation} disabled={valuationLoading}><RefreshCw size={14}/>{valuationLoading?"Retrying…":"Retry valuation lookup"}</button></>:<DataStatus>Vehicle valuation data has not yet been retrieved.</DataStatus>}
     <p className="cw-muted">These are supplied valuation guide figures, not a guaranteed sale price or an independent live-market appraisal. Condition, specification, location and current demand can affect the price.</p>
    </ReportCard>
-   <ReportCard title="Vehicle recalls" eyebrow="05 · SAFETY RECALL INFORMATION">
+   <ReportCard title="Vehicle recalls" description="Recall information returned for this vehicle; confirm outstanding work with the manufacturer." eyebrow="05 · SAFETY RECALL INFORMATION">
     {recallsLoading&&!recalls?<DataStatus>Checking the vehicle registration against One Auto recall data…</DataStatus>:recalls?.status==="complete"?
      <><div className="cw-detail-grid"><div className="cw-detail-cell"><span>Recall status</span><strong>{recalls.recallStatus===null?"Status not supplied":String(recalls.recallStatus)}</strong></div><div className="cw-detail-cell"><span>Recall records returned</span><strong>{Number(recalls.quantity||0)}</strong></div><div className="cw-detail-cell"><span>Checked</span><strong>{displayDate(recalls.checkedAt)}</strong></div></div>
       {recalls.items?.length?recalls.items.map((item:any,i:number)=><article className="cw-info-box" key={i}><h3>Recall {i+1}</h3><p>{item.description}</p></article>):<DataStatus>The lookup completed and returned no recall descriptions. Confirm any outstanding work with the manufacturer.</DataStatus>}
@@ -246,7 +246,7 @@ export default function GuidePage(){
     {recalls?.status==="complete"&&<p className="cw-muted">Recall information supplied by One Auto API. Confirm outstanding recall work with the vehicle manufacturer.</p>}
    </ReportCard>
    {vehicle.buyerDescription&&<ReportCard title="Information supplied with the advert" eyebrow="BUYER-SUPPLIED · NOT VERIFIED"><p>{vehicle.buyerDescription}</p><p className="cw-muted">This is supplied information, not independently verified fact.</p></ReportCard>}
-   {intel?.buyerContextAnalysis?.length>0&&<ReportCard title="Advert claims to verify" eyebrow="BUYER-SUPPLIED · EVIDENCE TO REQUEST">
+   {intel?.buyerContextAnalysis?.length>0&&<ReportCard title="Advert claims to verify" description="Seller or advert statements that need evidence before you rely on them." eyebrow="BUYER-SUPPLIED · EVIDENCE TO REQUEST">
     <p className="cw-section-intro">These points come from the advert or information supplied by the buyer. They have not been independently verified.</p>
     {intel.buyerContextAnalysis.slice(0,5).map((item:any,i:number)=><article className="cw-info-box" key={i}>
      <h3>{i+1}. {item.suppliedClaim}</h3>
@@ -255,7 +255,7 @@ export default function GuidePage(){
      <div className="cw-info-meta">{item.reportImpact}</div>
     </article>)}
    </ReportCard>}
-   {intel?.inspectionFocus?.length>0&&<ReportCard title="Where to focus your inspection" eyebrow="PRACTICAL VIEWING GUIDANCE">
+   {intel?.inspectionFocus?.length>0&&<ReportCard title="Where to focus your inspection" description="Practical checks to carry out during a viewing; not confirmed faults." eyebrow="PRACTICAL VIEWING GUIDANCE">
     <p className="cw-section-intro">Use these points to guide your viewing. They are checks to consider, not confirmed faults.</p>
     {intel.inspectionFocus.slice(0,6).map((item:any,i:number)=><article className="cw-info-box" key={i}>
      <h3>{i+1}. {item.area}</h3>
@@ -263,7 +263,7 @@ export default function GuidePage(){
      {item.checks?.length>0&&<ul className="cw-short-list">{item.checks.slice(0,5).map((check:string,j:number)=><li key={j}>{check}</li>)}</ul>}
     </article>)}
    </ReportCard>}
-   <ReportCard title="Common issues to understand" eyebrow="06 · MODEL-SPECIFIC RESEARCH">
+   <ReportCard title="Common issues to understand" description="Known risks reported for this model and configuration, not a diagnosis of this car." eyebrow="06 · MODEL-SPECIFIC RESEARCH">
     {intel ? (
      issues.length ? (
       issues.map((x:any,i:number)=>(
@@ -285,16 +285,16 @@ export default function GuidePage(){
     )}
     {vehicle.intelligenceStatus==="failed"&&<button className="save-btn" onClick={retryResearch} disabled={retrying}><RefreshCw size={14}/>{retrying?"Retrying…":"Retry AI research"}</button>}
    </ReportCard>
-   <ReportCard title="The good points" eyebrow="07 · VEHICLE STRENGTHS">
+   <ReportCard title="The good points" description="Potential strengths of this model based on the research sources." eyebrow="07 · VEHICLE STRENGTHS">
     {intel?.strengths?.length?<ul className="cw-short-list">{intel.strengths.slice(0,5).map((x:string,i:number)=><li key={i}>{x}</li>)}</ul>:<DataStatus>No researched strengths shown yet.</DataStatus>}
    </ReportCard>
-   <ReportCard title="Issues recorded on this vehicle" eyebrow="08 · VEHICLE-SPECIFIC EVIDENCE">
+   <ReportCard title="Issues recorded on this vehicle" description="Specific observations recorded in the MOT data returned for this registration." eyebrow="08 · VEHICLE-SPECIFIC EVIDENCE">
     {vehicleFindings.length?vehicleFindings.map((finding:any,i:number)=><article className="cw-info-box" key={i}><div className="cw-mot-test-head"><h3>{finding.type||"MOT observation"}</h3><span>{new Date(finding.date).toLocaleDateString("en-GB")}</span></div><p>{finding.text}</p><p className="cw-muted">Test result: {finding.result||"Not supplied"}</p></article>):<DataStatus>{motTax?.status==="complete"?"No advisory or refusal comments were returned in the MOT records supplied by the API.":"No vehicle-specific MOT findings can be shown until MOT data is available."}</DataStatus>}
    </ReportCard>
-   <ReportCard title="Questions to ask the seller" eyebrow="09 · COPY-READY QUESTIONS">
+   <ReportCard title="Questions to ask the seller" description="Short questions to clarify condition, maintenance and supporting evidence." eyebrow="09 · COPY-READY QUESTIONS">
     {questions.length?questions.map((q:string,i:number)=><div className="cw-question-box" key={i}><span>{i+1}</span><p>{q}</p><button onClick={()=>copyQuestion(q,i)}><Copy size={14}/>{copied===i?"Copied":"Copy"}</button></div>):<DataStatus>No seller questions generated yet.</DataStatus>}
    </ReportCard>
-   <ReportCard title="Negotiation considerations" eyebrow="10 · PRICE AND NEGOTIATION">
+   <ReportCard title="Negotiation considerations" description="Record your own observations, then use evidence to discuss the asking price." eyebrow="10 · PRICE AND NEGOTIATION">
     {intel?.negotiationPoints?.length?<><p className="cw-section-intro">Keep the discussion calm, factual and supported by evidence. Ask about each point before making an offer.</p><ul className="cw-short-list">{intel.negotiationPoints.slice(0,5).map((x:string,i:number)=><li key={i}>{x}</li>)}</ul></>:<DataStatus>Negotiation guidance has not been generated yet.</DataStatus>}
     <div className="cw-info-box cw-snag-panel">
      <div className="cw-snag-heading"><div><h3>Your vehicle snag list</h3><p>Add anything you have noticed on the car or in the advert. These are buyer observations, not confirmed mechanical diagnoses.</p></div><span>{snags.length}/20</span></div>
@@ -333,7 +333,7 @@ export default function GuidePage(){
      <button type="button" className="save-btn" onClick={generateNegotiation} disabled={analysisLoading||vehicle.negotiationStatus==="pending"}>{analysisLoading?"Starting…":"Refresh AI analysis"}</button>
     </div>}
    </ReportCard>
-   <ReportCard title="Additional links and research sources" eyebrow="11 · SOURCES">
+   <ReportCard title="Additional links and research sources" description="Sources used to prepare the model research and buyer guidance." eyebrow="11 · SOURCES">
     {sources.length?<div className="cw-source-list">{sources.map((s:any,i:number)=><a key={i} href={s.url} target="_blank" rel="noreferrer"><span>{s.title||"Research source"}</span><ExternalLink size={15}/></a>)}</div>:<DataStatus>No additional links shown.</DataStatus>}
     {intel?.researchedAt&&<p className="cw-muted">Research generated {new Date(intel.researchedAt).toLocaleDateString("en-GB")}.</p>}
    </ReportCard>
