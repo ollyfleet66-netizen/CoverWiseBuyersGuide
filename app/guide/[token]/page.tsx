@@ -33,6 +33,8 @@ export default function GuidePage(){
  const motTaxRequested=useRef(false);
  const recallsRequested=useRef(false);
  const [recallsLoading,setRecallsLoading]=useState(false);
+ const valuationRequested=useRef(false);
+ const [valuationLoading,setValuationLoading]=useState(false);
  async function load(){
   const r=await fetch("/api/guides/"+token,{cache:"no-store"});
   const d=await r.json();
@@ -52,6 +54,12 @@ export default function GuidePage(){
    loadRecalls();
   }
  },[loading,vehicle.registration,vehicle.recalls,token]);
+ useEffect(()=>{
+  if(!loading&&vehicle.registration&&!vehicle.valuation&&!valuationRequested.current){
+   valuationRequested.current=true;
+   loadValuation();
+  }
+ },[loading,vehicle.registration,vehicle.valuation,token]);
  useEffect(()=>{
   if(loading||vehicle.intelligenceStatus!=="pending")return;
   const t=window.setInterval(()=>{load().catch(()=>{});},5000);
@@ -79,6 +87,17 @@ export default function GuidePage(){
    setVehicle(v=>({...v,recalls:{status:"failed",error:e instanceof Error?e.message:"Recall lookup failed."}}));
   }finally{setRecallsLoading(false);}
  }
+ async function loadValuation(){
+  setValuationLoading(true);
+  try{
+   const r=await fetch("/api/guides/"+token+"/valuation",{method:"POST"});
+   const d=await r.json();
+   if(!r.ok)throw new Error(d.error||"Vehicle valuation could not be retrieved.");
+   setVehicle(v=>({...v,valuation:d.valuation}));
+  }catch(e){
+   setVehicle(v=>({...v,valuation:{status:"failed",error:e instanceof Error?e.message:"Valuation lookup failed."}}));
+  }finally{setValuationLoading(false);}
+ }
  async function retryResearch(){
   setRetrying(true);
   try{const r=await fetch("/api/guides/"+token,{method:"POST"});const d=await r.json();if(!r.ok)throw new Error(d.error||"Research could not be restarted.");setVehicle(v=>({...v,intelligenceStatus:d.status||"pending",intelligenceError:null}));}
@@ -94,6 +113,7 @@ export default function GuidePage(){
  const intel=vehicle.intelligence;
  const motTax=vehicle.motTax;
  const recalls=vehicle.recalls;
+ const valuation=vehicle.valuation;
  const motTests=Array.isArray(motTax?.motTests)?motTax.motTests:[];
  const vehicleFindings=motTests.flatMap((test:any)=>(test.comments||[]).map((comment:any)=>({date:test.testDate,result:test.result,type:comment.type,text:comment.text})));
  const price=Number(vehicle.price||0).toLocaleString("en-GB",{style:"currency",currency:"GBP",maximumFractionDigits:0});
@@ -127,6 +147,26 @@ export default function GuidePage(){
    </ReportCard>
    <ReportCard title="Tax status" eyebrow="04 · DVLA STATUS">
     {motTax?.status==="complete"?<div className="cw-detail-grid"><div className="cw-detail-cell"><span>Tax status</span><strong>{motTax.taxStatus||"Not supplied by API"}</strong></div><div className="cw-detail-cell"><span>Tax expiry date</span><strong>{motTax.taxExpiryDate?new Date(motTax.taxExpiryDate).toLocaleDateString("en-GB"):"Not supplied by API"}</strong></div></div>:<DataStatus>Tax status has not been confirmed. A missing result is not evidence that the vehicle is taxed.</DataStatus>}
+   </ReportCard>
+   <ReportCard title="Vehicle valuation" eyebrow="06 · ONE AUTO VALUATION DATA">
+    {valuationLoading&&!valuation?<DataStatus>Retrieving vehicle valuation figures from One Auto…</DataStatus>:valuation?.status==="complete"?<>
+     {valuation.vehicleDescription&&<p className="cw-section-intro">{valuation.vehicleDescription}</p>}
+     <div className="cw-detail-grid">
+      {[
+       ["Dealer forecourt",valuation.values?.dealerForecourt],
+       ["Trade retail",valuation.values?.tradeRetail],
+       ["Private sale · clean",valuation.values?.privateClean],
+       ["Private sale · average",valuation.values?.privateAverage],
+       ["Part exchange",valuation.values?.partExchange],
+       ["Auction",valuation.values?.auction],
+       ["Trade average",valuation.values?.tradeAverage],
+       ["Trade · poor",valuation.values?.tradePoor],
+      ].filter(([,value])=>value!==null&&value!==undefined&&value!=="").map(([label,value])=><div className="cw-detail-cell" key={String(label)}><span>{label}</span><strong>{Number(value).toLocaleString("en-GB",{style:"currency",currency:"GBP",maximumFractionDigits:0})}</strong></div>)}
+     </div>
+     {!Object.values(valuation.values||{}).some((value:any)=>value!==null&&value!==undefined&&value!=="")&&<DataStatus>The valuation lookup completed, but no valuation figures were supplied.</DataStatus>}
+     <p className="cw-muted">Valuation reference: {valuation.valuationDate?displayDate(valuation.valuationDate):"Date not supplied"} · {valuation.currentMileage!==null&&valuation.currentMileage!==undefined?"Mileage used: "+Number(valuation.currentMileage).toLocaleString("en-GB")+" miles · ":""}Source: One Auto API</p>
+    </>:valuation?.status==="failed"?<><DataStatus>{valuation.error||"Vehicle valuation data could not be retrieved."}</DataStatus><button className="save-btn" onClick={loadValuation} disabled={valuationLoading}><RefreshCw size={14}/>{valuationLoading?"Retrying…":"Retry valuation lookup"}</button></>:<DataStatus>Vehicle valuation data has not yet been retrieved.</DataStatus>}
+    <p className="cw-muted">These are supplied valuation guide figures, not a guaranteed sale price or an independent live-market appraisal. Condition, specification, location and current demand can affect the price.</p>
    </ReportCard>
    <ReportCard title="Vehicle recalls" eyebrow="05 · SAFETY RECALL INFORMATION">
     {recallsLoading&&!recalls?<DataStatus>Checking the vehicle registration against One Auto recall data…</DataStatus>:recalls?.status==="complete"?
