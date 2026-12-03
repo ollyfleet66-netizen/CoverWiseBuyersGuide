@@ -35,13 +35,18 @@ export async function POST(_req: NextRequest, { params }: { params: Promise<{ to
       headers: { Accept: "application/json", "x-api-key": apiKey },
       signal: AbortSignal.timeout(20000),
     });
-    const payload = await response.json().catch(() => null);
+    const responseText = await response.text();
+    let payload: any = null;
+    try { payload = responseText ? JSON.parse(responseText) : null; } catch { payload = null; }
     if (!response.ok || !payload || payload.success !== true || !payload.result) {
       const providerMessage = [
         payload?.error,
         payload?.message,
         payload?.detail,
         payload?.errors && (typeof payload.errors === "string" ? payload.errors : JSON.stringify(payload.errors)),
+        payload?.result?.error,
+        payload?.result?.message,
+        responseText && !payload ? responseText : null,
       ].find((value) => typeof value === "string" && value.trim());
       const detail = response.status === 403
         ? "One Auto API rejected the key or valuation service access is not enabled."
@@ -58,6 +63,7 @@ export async function POST(_req: NextRequest, { params }: { params: Promise<{ to
         error: detail,
         httpStatus: response.status,
         responseKeys: payload && typeof payload === "object" ? Object.keys(payload).slice(0, 20) : [],
+        responseBody: responseText.slice(0, 1200),
       };
       const latest = await prisma.guide.findUnique({ where: { id: guide.id } });
       const latestVehicle = (latest?.vehicle && typeof latest.vehicle === "object" ? latest.vehicle : {}) as Record<string, any>;
