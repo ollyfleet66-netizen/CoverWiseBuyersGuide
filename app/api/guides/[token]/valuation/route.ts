@@ -37,12 +37,28 @@ export async function POST(_req: NextRequest, { params }: { params: Promise<{ to
     });
     const payload = await response.json().catch(() => null);
     if (!response.ok || !payload || payload.success !== true || !payload.result) {
-      const detail = payload?.error || (response.status === 403
+      const providerMessage = [
+        payload?.error,
+        payload?.message,
+        payload?.detail,
+        payload?.errors && (typeof payload.errors === "string" ? payload.errors : JSON.stringify(payload.errors)),
+      ].find((value) => typeof value === "string" && value.trim());
+      const detail = response.status === 403
         ? "One Auto API rejected the key or valuation service access is not enabled."
         : response.status === 429
           ? "One Auto API quota or rate limit has been reached."
-          : "One Auto API did not return a successful valuation result.");
-      const failed = { status: "failed", checkedAt: new Date().toISOString(), error: detail };
+          : providerMessage
+            ? String(providerMessage).slice(0, 500)
+            : !response.ok
+              ? "One Auto API returned HTTP " + response.status + " for the valuation request."
+              : "One Auto API returned HTTP 200, but its response did not contain the expected success/result fields (success and result).";
+      const failed = {
+        status: "failed",
+        checkedAt: new Date().toISOString(),
+        error: detail,
+        httpStatus: response.status,
+        responseKeys: payload && typeof payload === "object" ? Object.keys(payload).slice(0, 20) : [],
+      };
       const latest = await prisma.guide.findUnique({ where: { id: guide.id } });
       const latestVehicle = (latest?.vehicle && typeof latest.vehicle === "object" ? latest.vehicle : {}) as Record<string, any>;
       await prisma.guide.update({ where: { id: guide.id }, data: { vehicle: { ...latestVehicle, valuation: failed } as any } });
