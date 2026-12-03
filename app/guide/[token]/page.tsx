@@ -34,6 +34,8 @@ export default function GuidePage(){
  const [snagDraft,setSnagDraft]=useState("");
  const [snagSaving,setSnagSaving]=useState(false);
  const [snagSaveMessage,setSnagSaveMessage]=useState("");
+ const [analysisLoading,setAnalysisLoading]=useState(false);
+ const [analysisError,setAnalysisError]=useState("");
  const [motTaxLoading,setMotTaxLoading]=useState(false);
  const motTaxRequested=useRef(false);
  const recallsRequested=useRef(false);
@@ -137,6 +139,18 @@ export default function GuidePage(){
    setSnagSaveMessage(e instanceof Error?e.message:"Your snag list could not be saved.");
   }finally{setSnagSaving(false);}
  }
+ async function generateNegotiation(){
+  setAnalysisLoading(true);
+  setAnalysisError("");
+  try{
+   const response=await fetch("/api/guides/"+token+"/negotiation",{method:"POST"});
+   const data=await response.json();
+   if(!response.ok)throw new Error(data.error||"Negotiation analysis could not be generated.");
+   setVehicle(v=>({...v,negotiationAnalysis:data.analysis}));
+  }catch(e){
+   setAnalysisError(e instanceof Error?e.message:"Negotiation analysis failed.");
+  }finally{setAnalysisLoading(false);}
+ }
  async function copyQuestion(q:string,i:number){
   try{await navigator.clipboard.writeText(q);setCopied(i);window.setTimeout(()=>setCopied(null),1800);}
   catch{setCopied(null);}
@@ -147,6 +161,7 @@ export default function GuidePage(){
  const motTax=vehicle.motTax;
  const recalls=vehicle.recalls;
  const valuation=vehicle.valuation;
+ const negotiationAnalysis=vehicle.negotiationAnalysis;
  const motTests=Array.isArray(motTax?.motTests)?motTax.motTests:[];
  const vehicleFindings=motTests.flatMap((test:any)=>(test.comments||[]).map((comment:any)=>({date:test.testDate,result:test.result,type:comment.type,text:comment.text})));
  const price=Number(vehicle.price||0).toLocaleString("en-GB",{style:"currency",currency:"GBP",maximumFractionDigits:0});
@@ -248,8 +263,32 @@ export default function GuidePage(){
      </div>
      {snags.length?<ul className="cw-snag-list">{snags.map((snag:string,i:number)=><li key={i}><span>{snag}</span><button type="button" aria-label={"Remove snag "+(i+1)} onClick={()=>removeSnag(i)}>Remove</button></li>)}</ul>:<p className="cw-snag-empty">No snags added yet. Add cosmetic, interior, tyre, warning-light or mechanical concerns you have actually observed.</p>}
      <div className="cw-snag-save-row"><button type="button" className="save-btn" onClick={saveSnags} disabled={snagSaving}>{snagSaving?"Saving…":"Save snag list"}</button><span aria-live="polite">{snagSaveMessage}</span></div>
-     <p className="cw-muted">Your list is saved against this guide when you select Save snag list. AI repair estimates and offer calculations will be added next; no costs are assumed at this stage.</p>
+     <div className="cw-snag-generate-row"><button type="button" className="cw-primary cw-snag-generate" onClick={generateNegotiation} disabled={analysisLoading||snagSaving||snags.length===0}>{analysisLoading?"Researching UK repair costs…":"Generate AI repair & offer analysis"}</button><span>Uses your saved snags, available valuation and vehicle records</span></div>
+     {analysisError&&<DataStatus>{analysisError}</DataStatus>}
+     <p className="cw-muted">AI estimates are evidence-led guidance, not garage quotations or confirmed diagnoses. Unsupported costs and offer figures will be left blank.</p>
     </div>
+    {negotiationAnalysis&&<div className="cw-info-box cw-negotiation-results">
+     <div className="cw-snag-heading"><div><h3>AI snag & negotiation analysis</h3><p>{negotiationAnalysis.summary}</p></div><span>{negotiationAnalysis.researchedAt?displayDate(negotiationAnalysis.researchedAt):"Research complete"}</span></div>
+     {negotiationAnalysis.snagAssessments?.map((item:any,i:number)=><article className="cw-cost-row" key={i}>
+      <h4>{item.snag}</h4><p>{item.interpretation}</p>
+      <div className="cw-cost-values">{item.repairLow!==null&&item.repairHigh!==null?<strong>{Number(item.repairLow).toLocaleString("en-GB",{style:"currency",currency:"GBP",maximumFractionDigits:0})} – {Number(item.repairHigh).toLocaleString("en-GB",{style:"currency",currency:"GBP",maximumFractionDigits:0})}</strong>:<strong>Cost not reliably priced</strong>}<span>{item.confidence==="supported"?"Source-supported":item.confidence==="indicative"?"Indicative estimate":"Unpriced"}</span></div>
+      <p className="cw-muted">{item.costBasis}</p>
+      {item.sourceUrls?.map((url:string,j:number)=><a className="cw-cost-source" href={url} target="_blank" rel="noreferrer" key={j}>Repair cost source {j+1} <ExternalLink size={12}/></a>)}
+     </article>)}
+     <h4 className="cw-offer-title">Suggested negotiation position</h4>
+     <div className="cw-detail-grid">
+      {[
+       ["Opening offer",negotiationAnalysis.openingOffer],
+       ["Target purchase price",negotiationAnalysis.targetPrice],
+       ["Maximum price",negotiationAnalysis.maximumPrice]
+      ].map(([label,value])=><div className="cw-detail-cell" key={String(label)}><span>{label}</span><strong>{value===null||value===undefined?"Not enough evidence":Number(value).toLocaleString("en-GB",{style:"currency",currency:"GBP",maximumFractionDigits:0})}</strong></div>)}
+     </div>
+     <p>{negotiationAnalysis.valuationContext}</p><p>{negotiationAnalysis.offerRationale}</p>
+     <div className="cw-negotiation-script"><b>Suggested message to the seller</b><p>{negotiationAnalysis.negotiationMessage}</p><button type="button" onClick={()=>copyQuestion(negotiationAnalysis.negotiationMessage,99)}><Copy size={14}/>{copied===99?"Copied":"Copy message"}</button></div>
+     {negotiationAnalysis.limitations?.length>0&&<><b>Important limitations</b><ul className="cw-short-list">{negotiationAnalysis.limitations.map((item:string,i:number)=><li key={i}>{item}</li>)}</ul></>}
+     {negotiationAnalysis.sources?.length>0&&<div className="cw-cost-sources"><b>Research sources</b>{negotiationAnalysis.sources.map((source:any,i:number)=><a href={source.url} target="_blank" rel="noreferrer" key={i}>{source.title||source.url} <ExternalLink size={12}/><small>{source.relevance}</small></a>)}</div>}
+     <button type="button" className="save-btn" onClick={generateNegotiation} disabled={analysisLoading}>{analysisLoading?"Researching…":"Refresh AI analysis"}</button>
+    </div>}
    </ReportCard>
    <ReportCard title="Additional links and research sources" eyebrow="11 · SOURCES">
     {sources.length?<div className="cw-source-list">{sources.map((s:any,i:number)=><a key={i} href={s.url} target="_blank" rel="noreferrer"><span>{s.title||"Research source"}</span><ExternalLink size={15}/></a>)}</div>:<DataStatus>No additional links shown.</DataStatus>}
