@@ -455,3 +455,57 @@
  .cw-neg-repair-top>strong{text-align:left}
  .cw-neg-disclaimer{padding:13px 16px}
 }
+
+/* CoverWise report refresh: familiar vehicle-check dashboard language */
+.cw-report-content{max-width:1060px!important}
+.cw-report-card{border-radius:14px;margin-bottom:18px;box-shadow:0 4px 16px rgba(24,48,37,.035)}
+.cw-report-card-head{padding:19px 23px 16px;background:linear-gradient(180deg,#fff 0%,#fbfdfb 100%)}
+.cw-report-card>.cw-report-card-head h2{font-size:23px;letter-spacing:-.35px}
+.cw-card-description{font-size:13px!important;color:#697970!important}
+.cw-card-content{padding:19px 23px 22px}
+.cw-overview-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:11px}
+.cw-overview-tile{border:1px solid #e2e9e4;border-radius:10px;padding:14px 15px;background:#fff;min-width:0;display:flex;flex-direction:column;gap:7px}
+.cw-overview-tile>div{display:flex;align-items:center;gap:8px}
+.cw-overview-tile>div b{font-size:12px;font-weight:800;color:#52645a}
+.cw-overview-dot{width:9px;height:9px;border-radius:50%;background:#9aa69e;flex:none}
+.cw-overview-tile>strong{font-size:19px;line-height:1.2;font-weight:800;color:#20372f;overflow-wrap:anywhere}
+.cw-overview-tile>small{font-size:11px;line-height:1.4;color:#748178}
+.cw-tone-good{background:#f4faf5;border-color:#d4e9d9}.cw-tone-good .cw-overview-dot{background:#23834f}
+.cw-tone-risk{background:#fff8f6;border-color:#f0d9d4}.cw-tone-risk .cw-overview-dot{background:#c64b40}
+.cw-tone-note{background:#f7f9fc;border-color:#e0e7ef}.cw-tone-note .cw-overview-dot{background:#6b83a0}
+.cw-tone-unknown{background:#fafaf8;border-color:#e7e9e4}.cw-tone-unknown .cw-overview-dot{background:#9aa69e}
+.cw-overview-note{display:flex;align-items:flex-start;gap:12px;margin-top:14px;padding:14px 16px;border-radius:9px;background:#f5f8f5;border:1px solid #e3ebe4}
+.cw-overview-note>b{font-size:12px;white-space:nowrap;color:#315b45;padding-top:2px}
+.cw-overview-note p{font-size:14px!important;line-height:1.5!important;margin:0!important;color:#40534b}
+.cw-overview-foot{font-size:12px!important;line-height:1.5!important;color:#68776e;margin:12px 0 0!important}
+.cw-timeline{list-style:none;padding:3px 0 3px 8px;margin:0 0 0 8px;border-left:2px solid #dce8df;display:grid;gap:0}
+.cw-timeline-event{position:relative;padding:0 0 20px 22px;display:grid;grid-template-columns:1fr;gap:3px}
+.cw-timeline-event:last-child{padding-bottom:3px}
+.cw-timeline-marker{position:absolute;width:12px;height:12px;border-radius:50%;background:#fff;border:3px solid #398264;left:-7px;top:3px;box-shadow:0 0 0 3px #eef5ef}
+.cw-timeline-event time{font-size:11px;font-weight:800;letter-spacing:.35px;color:#748178}
+.cw-timeline-event b{font-size:15px;color:#20372f}
+.cw-timeline-event p{font-size:12px!important;line-height:1.45!important;color:#697970;margin:0!important}
+.cw-timeline-identity .cw-timeline-marker{border-color:#70869c}
+.cw-timeline-recall .cw-timeline-marker{border-color:#bd8b36}
+.cw-timeline-valuation .cw-timeline-marker{border-color:#23834f}
+.cw-vehicle-hero{border-radius:15px;overflow:hidden}
+.cw-valuation-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+.cw-valuation-grid .cw-detail-cell{padding:14px;border:1px solid #e2e9e4;border-radius:9px;background:#fbfdfb}
+.cw-valuation-grid .cw-detail-cell strong{font-size:18px;color:#1d6a58}
+.cw-report-toolbar{font-size:11px;letter-spacing:1px}
+.cw-report-footnote{border-top:1px solid #e2e9e4;margin-top:6px}
+@media(max-width:700px){
+ .cw-overview-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+ .cw-overview-tile{padding:11px}
+ .cw-overview-tile>strong{font-size:16px}
+ .cw-overview-tile>div b{font-size:11px}
+ .cw-overview-note{display:block}
+ .cw-overview-note>b{display:block;margin-bottom:5px}
+ .cw-report-card-head{padding:16px 16px 13px}
+ .cw-card-content{padding:15px 16px 18px}
+ .cw-timeline-event b{font-size:14px}
+ .cw-valuation-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
+}
+@media print{
+ .cw-overview-tile,.cw-timeline-event,.cw-report-card{break-inside:avoid}
+}
