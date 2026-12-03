@@ -391,3 +391,8 @@
  .cw-short-list li{font-size:15px}
  .cw-question-box p{font-size:14px!important}
 }
+
+/* Research source links sit beneath the finding, never inside its sentence */
+.cw-inline-source{display:block;margin-top:7px}
+.cw-inline-source a{display:inline-flex;align-items:center;gap:5px;color:#1d6a58;font-size:13px;font-weight:700;text-decoration:underline;text-underline-offset:3px}
+.cw-inline-source svg{flex:none}
