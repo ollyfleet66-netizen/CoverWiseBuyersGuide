@@ -36,6 +36,7 @@ function DataStatus({children="No data shown"}:{children?:ReactNode}){
 export default function GuidePage(){
  const {token}=useParams<{token:string}>();
  const [vehicle,setVehicle]=useState<AnyRecord>({});
+ const [carServicesAnimation,setCarServicesAnimation]=useState<AnyRecord|null>(null);
  const [loading,setLoading]=useState(true);
  const [error,setError]=useState("");
  const [retrying,setRetrying]=useState(false);
@@ -63,6 +64,7 @@ export default function GuidePage(){
   setSnags(Array.isArray(savedAnswers.snags)?savedAnswers.snags.filter((item:any)=>typeof item==="string").slice(0,20):[]);
  }
  useEffect(()=>{load().catch(e=>setError(e.message)).finally(()=>setLoading(false));},[token]);
+ useEffect(()=>{let active=true;fetch("/animations/car-services.json").then(r=>r.ok?r.json():null).then(data=>{if(active&&data)setCarServicesAnimation(data);}).catch(()=>{});return()=>{active=false;};},[]);
  useEffect(()=>{
   if(!loading&&vehicle.registration&&!vehicle.motTax&&!motTaxRequested.current){
    motTaxRequested.current=true;
@@ -188,7 +190,7 @@ export default function GuidePage(){
   try{await navigator.clipboard.writeText(q);setCopied(i);window.setTimeout(()=>setCopied(null),1800);}
   catch{setCopied(null);}
  }
- if(loading)return <div className="loading-screen"><div className="cw-lottie-loading"><Lottie animationData={undefined} path="/animations/car-services.json" loop autoplay ariaLabel="Car services animation"/><p>Preparing your Buyer’s Safety Guide…</p></div></div>;
+ if(loading)return <div className="loading-screen"><div className="cw-lottie-loading">{carServicesAnimation?<Lottie animationData={carServicesAnimation} loop autoplay ariaLabel="Car services animation"/>:<div className="cw-lottie-fallback" aria-hidden="true">CW</div>}<p>Preparing your Buyer’s Safety Guide…</p></div></div>;
  if(error)return <div className="loading-screen"><div className="error-panel"><h2>Guide unavailable</h2><p>{error}</p><a href="/">Return to CoverWise</a></div></div>;
  const intel=vehicle.intelligence;
  const motTax=vehicle.motTax;
