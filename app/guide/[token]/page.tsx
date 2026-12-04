@@ -242,12 +242,19 @@ export default function GuidePage(){
    </ReportCard>}
    <ReportCard title="MOT history" description="Official MOT test outcomes, advisories and refusal notes returned by the API." eyebrow="02 · OFFICIAL TEST RECORDS">
     {motTaxLoading&&!motTax?<DataStatus>Retrieving official MOT and tax records from One Auto…</DataStatus>:motTax?.status==="complete"?
-     motTests.length?motTests.map((test:any,i:number)=><article className="cw-info-box cw-mot-test" key={i}>
-      <div className="cw-mot-test-head"><div><h3>{displayDate(test.testDate)}</h3><span>{test.expiryDate?"Expiry: "+displayDate(test.expiryDate):"No expiry date supplied"}</span></div><strong className={String(test.result).toUpperCase()==="PASS"?"cw-mot-pass":String(test.result).toUpperCase()==="FAIL"?"cw-mot-fail":"cw-mot-unknown"}>{test.result||"Result not supplied"}</strong></div>
-      {test.mileage!==null&&test.mileage!==undefined&&<p className="cw-muted">Recorded mileage: {Number(test.mileage).toLocaleString("en-GB")} miles</p>}
-      {test.comments?.length?<ul className="cw-short-list">{test.comments.map((item:any,j:number)=><li key={j}><b>{item.type||"MOT note"}:</b> {item.text}</li>)}</ul>:<p className="cw-muted">No refusal reasons or advisory comments supplied for this test.</p>}
-     </article>):<DataStatus>The API lookup completed, but no MOT test records were returned for this registration.</DataStatus>
-     :motTax?.status==="failed"?<><DataStatus>{motTax.error||"MOT and tax records could not be retrieved."}</DataStatus><button className="save-btn" onClick={loadMotTax} disabled={motTaxLoading}><RefreshCw size={14}/>{motTaxLoading?"Retrying…":"Retry MOT and tax lookup"}</button></>:<DataStatus>{motTaxLoading?"Retrieving official MOT and tax records…":"MOT records have not been retrieved yet."}</DataStatus>}
+     motTests.length?motTests.map((test:any,i:number)=>{
+      const result=String(test.result||"").toUpperCase();
+      const tone=result==="PASS"?"pass":result==="FAIL"?"fail":"unknown";
+      return <article className={"cw-info-box cw-mot-test cw-mot-card-"+tone} key={i}>
+       <div className="cw-mot-test-head"><div><h3>{displayDate(test.testDate)}</h3><span>{test.expiryDate?"Expiry: "+displayDate(test.expiryDate):"No expiry date supplied"}</span></div><strong className={"cw-mot-status cw-mot-"+tone}>{test.result||"Result not supplied"}</strong></div>
+       {test.mileage!==null&&test.mileage!==undefined&&<p className="cw-muted">Recorded mileage: {Number(test.mileage).toLocaleString("en-GB")} miles</p>}
+       {test.comments?.length?<div className="cw-mot-observations">{test.comments.map((item:any,j:number)=>{
+        const advisory=/advisory/i.test(String(item.type||""));
+        const itemTone=advisory?"advisory":result==="FAIL"?"fail":result==="PASS"?"pass":"unknown";
+        return <div className={"cw-mot-observation cw-observation-"+itemTone} key={j}><span className="cw-mot-observation-label">{advisory?"ADVISORY":result==="FAIL"?"FAIL":result==="PASS"?"PASS":(item.type||"MOT NOTE").toUpperCase()}</span><div><b>{item.type||"MOT note"}</b><p>{item.text}</p></div></div>;
+       })}</div>:<p className="cw-muted">No refusal reasons or advisory comments supplied for this test.</p>}
+      </article>;
+     }):<DataStatus>The API lookup completed, but no MOT test records were returned for this registration.</DataStatus>     :motTax?.status==="failed"?<><DataStatus>{motTax.error||"MOT and tax records could not be retrieved."}</DataStatus><button className="save-btn" onClick={loadMotTax} disabled={motTaxLoading}><RefreshCw size={14}/>{motTaxLoading?"Retrying…":"Retry MOT and tax lookup"}</button></>:<DataStatus>{motTaxLoading?"Retrieving official MOT and tax records…":"MOT records have not been retrieved yet."}</DataStatus>}
     {motTax?.status==="complete"&&<p className="cw-muted">Retrieved {new Date(motTax.checkedAt).toLocaleDateString("en-GB")} · Source: One Auto API</p>}
    </ReportCard>
    <ReportCard title="MOT mileage history" description="Mileage values recorded at previous MOT tests; not a live mileage check." eyebrow="03 · RECORDED TEST MILEAGES">
@@ -259,18 +266,20 @@ export default function GuidePage(){
    <ReportCard title="Vehicle valuation" description="Guide values from One Auto, not a guaranteed selling price." eyebrow="06 · ONE AUTO VALUATION DATA">
     {valuationLoading&&!valuation?<DataStatus>Retrieving vehicle valuation figures from One Auto…</DataStatus>:valuation?.status==="complete"?<>
      {valuation.vehicleDescription&&<p className="cw-section-intro">{valuation.vehicleDescription}</p>}
-     <div className="cw-detail-grid">
-      {[
-       ["Dealer forecourt",valuation.values?.dealerForecourt],
-       ["Trade retail",valuation.values?.tradeRetail],
-       ["Private sale · clean",valuation.values?.privateClean],
-       ["Private sale · average",valuation.values?.privateAverage],
-       ["Part exchange",valuation.values?.partExchange],
-       ["Auction",valuation.values?.auction],
-       ["Trade average",valuation.values?.tradeAverage],
-       ["Trade · poor",valuation.values?.tradePoor],
-      ].filter(([,value])=>value!==null&&value!==undefined&&value!=="").map(([label,value])=><div className="cw-detail-cell" key={String(label)}><span>{label}</span><strong>{Number(value).toLocaleString("en-GB",{style:"currency",currency:"GBP",maximumFractionDigits:0})}</strong></div>)}
-     </div>
+     {(()=>{
+      const valuationTypes=[
+       {label:"Trade · poor",value:valuation.values?.tradePoor,explanation:"Lower trade estimate, typically reflecting poorer condition."},
+       {label:"Auction",value:valuation.values?.auction,explanation:"Indicative auction-level value, before buyer fees."},
+       {label:"Trade average",value:valuation.values?.tradeAverage,explanation:"Typical trade-sector guide value."},
+       {label:"Part exchange",value:valuation.values?.partExchange,explanation:"Indicative allowance when exchanging at a dealer."},
+       {label:"Private sale · average",value:valuation.values?.privateAverage,explanation:"Typical private-sale guide for average condition."},
+       {label:"Private sale · clean",value:valuation.values?.privateClean,explanation:"Private-sale guide for a well-presented example."},
+       {label:"Trade retail",value:valuation.values?.tradeRetail,explanation:"Retail guide figure for a dealer-prepared vehicle."},
+       {label:"Dealer forecourt",value:valuation.values?.dealerForecourt,explanation:"Indicative forecourt asking-value guide."}
+      ].filter((item:any)=>item.value!==null&&item.value!==undefined&&item.value!=="").sort((a:any,b:any)=>Number(a.value)-Number(b.value));
+      const tier=(i:number)=>valuationTypes.length<=1? "mid":i===0?"low":i===valuationTypes.length-1?"high":Math.abs(i-(valuationTypes.length-1)/2)<.6?"mid":i<(valuationTypes.length-1)/2?"low-mid":"high-mid";
+      return <div className="cw-valuation-cards">{valuationTypes.map((item:any,i:number)=><article className={"cw-valuation-card cw-value-"+tier(i)} key={item.label}><span className="cw-valuation-rank">VALUE GUIDE {String(i+1).padStart(2,"0")}</span><h3>{item.label}</h3><strong>{Number(item.value).toLocaleString("en-GB",{style:"currency",currency:"GBP",maximumFractionDigits:0})}</strong><p>{item.explanation}</p></article>)}</div>;
+     })()}
      {!Object.values(valuation.values||{}).some((value:any)=>value!==null&&value!==undefined&&value!=="")&&<DataStatus>The valuation lookup completed, but no valuation figures were supplied.</DataStatus>}
      <p className="cw-muted">Valuation reference: {valuation.valuationDate?displayDate(valuation.valuationDate):"Date not supplied"} · {valuation.currentMileage!==null&&valuation.currentMileage!==undefined?"Mileage used: "+Number(valuation.currentMileage).toLocaleString("en-GB")+" miles · ":""}Source: One Auto API</p>
     </>:valuation?.status==="failed"?<><DataStatus>{valuation.error||"Vehicle valuation data could not be retrieved."}</DataStatus><button className="save-btn" onClick={loadValuation} disabled={valuationLoading}><RefreshCw size={14}/>{valuationLoading?"Retrying…":"Retry valuation lookup"}</button></>:<DataStatus>Vehicle valuation data has not yet been retrieved.</DataStatus>}
@@ -290,12 +299,19 @@ export default function GuidePage(){
      <details className="cw-finding-details"><summary>Why it matters</summary><InfoText value={item.relevance}/>{item.reportImpact&&<InfoText value={item.reportImpact}/>}</details>
     </article>)}
    </ReportCard>}
-   {intel?.inspectionFocus?.length>0&&<ReportCard title="Where to focus your inspection" description="Practical checks to carry out during a viewing; not confirmed faults." eyebrow="PRACTICAL VIEWING GUIDANCE">
-    {intel.inspectionFocus.slice(0,5).map((item:any,i:number)=><article className="cw-finding-row" key={i}>
-     <div className="cw-finding-main"><span className="cw-finding-index">{String(i+1).padStart(2,"0")}</span><div><h3>{item.area}</h3><p>{item.reason}</p></div></div>
-     {item.checks?.length>0&&<details className="cw-finding-details"><summary>What to check</summary><ul className="cw-compact-list">{item.checks.slice(0,4).map((check:string,j:number)=><li key={j}>{check}</li>)}</ul></details>}
-    </article>)}
-   </ReportCard>}
+   <ReportCard title="Where to focus your inspection" description="A practical checklist for any used car. Work through these checks during the viewing." eyebrow="PRACTICAL VIEWING CHECKLIST">
+    <div className="cw-generic-inspection">
+     {[
+      ["Identity & paperwork","Match the V5C logbook registration and VIN to the vehicle. Check the VIN plates look untampered."],
+      ["Service history","Check the service schedule for this engine. Match stamps and invoices to dates and mileage; look for gaps."],
+      ["Tyres, wheels & brakes","Check tyre tread, age, wear across each tyre, matching sizes, wheel damage and visible brake condition."],
+      ["Cold start & engine bay","Ask to see the engine started from cold. Listen for unusual noises; check for leaks, smoke and warning lights."],
+      ["Bodywork & accident signs","Look for uneven panel gaps, mismatched paint, overspray, rust, damp carpets and signs of poor repairs."],
+      ["Test drive & controls","Drive until warm. Check clutch or gearbox, steering, braking, suspension, air conditioning and every electrical control."],
+      ["Documents & handover","Check MOT details, number of keys, handbook, locking wheel nut, outstanding finance evidence and seller identity."]
+     ].map((item:any,i:number)=><article className="cw-generic-check" key={i}><span>{String(i+1).padStart(2,"0")}</span><div><h3>{item[0]}</h3><p>{item[1]}</p></div><b>CHECK</b></article>)}
+    </div>
+   </ReportCard>
    <ReportCard title="Common issues to understand" description="Known risks reported for this model and configuration, not a diagnosis of this car." eyebrow="06 · MODEL-SPECIFIC RESEARCH">
     {intel ? (
      issues.length ? (
@@ -319,11 +335,17 @@ export default function GuidePage(){
     )}
     {vehicle.intelligenceStatus==="failed"&&<button className="save-btn" onClick={retryResearch} disabled={retrying}><RefreshCw size={14}/>{retrying?"Retrying…":"Retry AI research"}</button>}
    </ReportCard>
-   <ReportCard title="The good points" description="Potential strengths of this model based on the research sources." eyebrow="07 · VEHICLE STRENGTHS">
-    {intel?.strengths?.length?<ul className="cw-short-list">{intel.strengths.slice(0,5).map((x:string,i:number)=><li key={i}>{x}</li>)}</ul>:<DataStatus>No researched strengths shown yet.</DataStatus>}
+   <ReportCard title="The good points" description="Positive characteristics identified in the model research. These are general strengths, not a condition guarantee for this individual car." eyebrow="07 · COVERWISE APPROVED HIGHLIGHTS">
+    {intel?.strengths?.length?<div className="cw-approved-grid">{intel.strengths.slice(0,5).map((x:string,i:number)=><article className={"cw-approved-card cw-approved-offset-"+(i%2)} key={i}><div className="cw-approved-stamp"><span>✓</span><b>COVERWISE</b><small>APPROVED HIGHLIGHT</small></div><p>{x.split(/\s+/).slice(0,30).join(" ")}{x.split(/\s+/).length>30?"…":""}</p></article>)}</div>:<DataStatus>No researched strengths shown yet.</DataStatus>}
    </ReportCard>
-   <ReportCard title="Issues recorded on this vehicle" description="Specific observations recorded in the MOT data returned for this registration." eyebrow="08 · VEHICLE-SPECIFIC EVIDENCE">
-    {vehicleFindings.length?vehicleFindings.map((finding:any,i:number)=><article className="cw-info-box" key={i}><div className="cw-mot-test-head"><h3>{finding.type||"MOT observation"}</h3><span>{new Date(finding.date).toLocaleDateString("en-GB")}</span></div><InfoText value={finding.text}/><p className="cw-muted">Test result: {finding.result||"Not supplied"}</p></article>):<DataStatus>{motTax?.status==="complete"?"No advisory or refusal comments were returned in the MOT records supplied by the API.":"No vehicle-specific MOT findings can be shown until MOT data is available."}</DataStatus>}
+   <ReportCard title="Issues recorded on this vehicle" description="Exact observations returned in the MOT records, shown with their original test details." eyebrow="08 · VEHICLE-SPECIFIC MOT EVIDENCE">
+    {vehicleFindings.length?vehicleFindings.map((finding:any,i:number)=>{
+     const result=String(finding.result||"").toUpperCase();
+     const advisory=/advisory/i.test(String(finding.type||""));
+     const tone=advisory?"advisory":result==="FAIL"?"fail":result==="PASS"?"pass":"unknown";
+     const sourceTest=motTests.find((test:any)=>test.testDate===finding.date&&test.result===finding.result);
+     return <article className={"cw-recorded-issue cw-recorded-"+tone} key={i}><div className="cw-recorded-head"><span className={"cw-recorded-tag cw-recorded-tag-"+tone}>{advisory?"ADVISORY":result==="FAIL"?"FAIL":result==="PASS"?"PASS":"MOT NOTE"}</span><time>{displayDate(finding.date)}</time></div><h3>{finding.type||"MOT observation"}</h3><p>{finding.text}</p><div className="cw-recorded-meta"><span>Test result <b>{finding.result||"Not supplied"}</b></span>{sourceTest?.mileage!==null&&sourceTest?.mileage!==undefined&&<span>Recorded mileage <b>{Number(sourceTest.mileage).toLocaleString("en-GB")} miles</b></span>}</div></article>;
+    }):<DataStatus>{motTax?.status==="complete"?"No advisory or refusal comments were returned in the MOT records supplied by the API.":"No vehicle-specific MOT findings can be shown until MOT data is available."}</DataStatus>}
    </ReportCard>
    <ReportCard title="Questions to ask the seller" description="Short questions to clarify condition, maintenance and supporting evidence." eyebrow="09 · COPY-READY QUESTIONS">
     {questions.length?questions.map((q:string,i:number)=><div className="cw-question-box" key={i}><span>{i+1}</span><p>{q}</p><button onClick={()=>copyQuestion(q,i)}><Copy size={14}/>{copied===i?"Copied":"Copy"}</button></div>):<DataStatus>No seller questions generated yet.</DataStatus>}
