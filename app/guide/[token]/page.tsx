@@ -2,6 +2,7 @@
 import {useEffect,useRef,useState,type ReactNode} from "react";
 import {useParams} from "next/navigation";
 import {CheckCircle2,Printer,ExternalLink,Copy,RefreshCw} from "lucide-react";
+import Lottie from "lottie-react";
 
 type AnyRecord=Record<string,any>;
 function displayDate(value:string){
@@ -187,7 +188,7 @@ export default function GuidePage(){
   try{await navigator.clipboard.writeText(q);setCopied(i);window.setTimeout(()=>setCopied(null),1800);}
   catch{setCopied(null);}
  }
- if(loading)return <div className="loading-screen">Preparing your Buyer's Safety Guide…</div>;
+ if(loading)return <div className="loading-screen"><div className="cw-lottie-loading"><Lottie animationData={undefined} path="/animations/car-services.json" loop autoplay ariaLabel="Car services animation"/><p>Preparing your Buyer’s Safety Guide…</p></div></div>;
  if(error)return <div className="loading-screen"><div className="error-panel"><h2>Guide unavailable</h2><p>{error}</p><a href="/">Return to CoverWise</a></div></div>;
  const intel=vehicle.intelligence;
  const motTax=vehicle.motTax;
