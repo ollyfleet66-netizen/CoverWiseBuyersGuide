@@ -688,3 +688,48 @@
  .cw-mot-observation{gap:8px;padding:10px}
  .cw-mot-observation-label{min-width:68px;font-size:9px}
 }
+
+
+/* CoverWise micro-animations: no mascot, no distracting continuous movement */
+@keyframes cw-report-reveal{from{opacity:0;transform:translateY(13px)}to{opacity:1;transform:translateY(0)}}
+@keyframes cw-scan-sweep{0%{transform:translateY(-120%);opacity:0}12%{opacity:.8}82%{opacity:.65}100%{transform:translateY(420%);opacity:0}}
+@keyframes cw-stamp-in{0%{opacity:0;transform:rotate(-9deg) scale(1.35)}65%{opacity:1;transform:rotate(-1deg) scale(.96)}100%{opacity:1;transform:rotate(-2deg) scale(1)}}
+@keyframes cw-value-rise{from{opacity:0;transform:translateY(14px);filter:blur(2px)}to{opacity:1;transform:translateY(0);filter:blur(0)}}
+@keyframes cw-value-bar{from{transform:scaleX(0)}to{transform:scaleX(1)}}
+@keyframes cw-status-pulse{0%,100%{box-shadow:0 0 0 0 rgba(69,145,94,0)}50%{box-shadow:0 0 0 5px rgba(69,145,94,.10)}}
+.cw-new-report .cw-report-card{animation:cw-report-reveal .55s cubic-bezier(.2,.7,.25,1) both}
+.cw-new-report .cw-report-card:nth-of-type(2){animation-delay:.04s}
+.cw-new-report .cw-report-card:nth-of-type(3){animation-delay:.08s}
+.cw-new-report .cw-report-card:nth-of-type(4){animation-delay:.12s}
+.cw-new-report .cw-report-card:nth-of-type(5){animation-delay:.16s}
+.cw-new-report .cw-report-card:nth-of-type(6){animation-delay:.20s}
+.cw-new-report .cw-vehicle-hero{position:relative;isolation:isolate;animation:cw-report-reveal .7s ease-out both}
+.cw-new-report .vehicle-hero-art{position:relative;overflow:hidden;isolation:isolate}
+.cw-new-report .vehicle-hero-art:after{content:"";position:absolute;z-index:2;left:0;right:0;top:0;height:30%;pointer-events:none;background:linear-gradient(180deg,transparent,rgba(230,250,235,.34),transparent);animation:cw-scan-sweep 3.4s ease-in-out .5s 1 both}
+.cw-new-report .vehicle-hero-art>div{position:relative;z-index:1;filter:drop-shadow(0 9px 15px rgba(0,0,0,.17));transition:transform .45s ease}
+.cw-new-report .vehicle-hero-art:hover>div{transform:translateY(-4px) scale(1.035)}
+.cw-new-report .cw-approved-stamp{animation:cw-stamp-in .55s cubic-bezier(.18,.85,.25,1.25) both;transform-origin:center}
+.cw-new-report .cw-approved-card:nth-child(2) .cw-approved-stamp{animation-delay:.10s}
+.cw-new-report .cw-approved-card:nth-child(3) .cw-approved-stamp{animation-delay:.18s}
+.cw-new-report .cw-approved-card:nth-child(4) .cw-approved-stamp{animation-delay:.26s}
+.cw-new-report .cw-approved-card:nth-child(5) .cw-approved-stamp{animation-delay:.34s}
+.cw-new-report .cw-valuation-card{animation:cw-value-rise .55s cubic-bezier(.2,.7,.25,1) both;transform-origin:bottom}
+.cw-new-report .cw-valuation-card:nth-child(2){animation-delay:.06s}
+.cw-new-report .cw-valuation-card:nth-child(3){animation-delay:.12s}
+.cw-new-report .cw-valuation-card:nth-child(4){animation-delay:.18s}
+.cw-new-report .cw-valuation-card:nth-child(5){animation-delay:.24s}
+.cw-new-report .cw-valuation-card:nth-child(6){animation-delay:.30s}
+.cw-new-report .cw-valuation-card:nth-child(7){animation-delay:.36s}
+.cw-new-report .cw-valuation-card:nth-child(8){animation-delay:.42s}
+.cw-new-report .cw-valuation-card:after{content:"";position:absolute;left:0;bottom:0;height:4px;width:100%;background:currentColor;opacity:.5;transform:scaleX(0);transform-origin:left;animation:cw-value-bar .75s ease-out .25s both}
+.cw-new-report .cw-overview-dot{animation:cw-status-pulse 2.6s ease-in-out 1.2s 1}
+.cw-new-report .cw-timeline-marker{transition:transform .2s ease,box-shadow .2s ease}
+.cw-new-report .cw-timeline-event:hover .cw-timeline-marker{transform:scale(1.2);box-shadow:0 0 0 4px #e4f1e6}
+.cw-new-report .cw-finding-row,.cw-new-report .cw-generic-check,.cw-new-report .cw-recorded-issue{transition:transform .2s ease,box-shadow .2s ease}
+.cw-new-report .cw-finding-row:hover,.cw-new-report .cw-generic-check:hover,.cw-new-report .cw-recorded-issue:hover{transform:translateY(-2px);box-shadow:0 6px 15px rgba(35,77,49,.07)}
+@media(prefers-reduced-motion:reduce){
+ .cw-new-report .cw-report-card,.cw-new-report .cw-vehicle-hero,.cw-new-report .cw-approved-stamp,.cw-new-report .cw-valuation-card,.cw-new-report .cw-valuation-card:after,.cw-new-report .cw-overview-dot,.cw-new-report .vehicle-hero-art:after{animation:none!important;transition:none!important;transform:none!important;filter:none!important}
+}
+@media print{
+ .cw-new-report .cw-report-card,.cw-new-report .cw-vehicle-hero,.cw-new-report .cw-approved-stamp,.cw-new-report .cw-valuation-card,.cw-new-report .cw-valuation-card:after,.cw-new-report .vehicle-hero-art:after{animation:none!important;transform:none!important}
+}
