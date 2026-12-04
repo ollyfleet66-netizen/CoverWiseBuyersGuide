@@ -190,7 +190,7 @@ export default function GuidePage(){
   try{await navigator.clipboard.writeText(q);setCopied(i);window.setTimeout(()=>setCopied(null),1800);}
   catch{setCopied(null);}
  }
- if(loading)return <div className="loading-screen"><div className="cw-lottie-loading">{carServicesAnimation?<Lottie animationData={carServicesAnimation} loop autoplay ariaLabel="Car services animation"/>:<div className="cw-lottie-fallback" aria-hidden="true">CW</div>}<p>Preparing your Buyer’s Safety Guide…</p></div></div>;
+ if(loading)return <div className="loading-screen"><div className="cw-lottie-loading">{carServicesAnimation?<Lottie animationData={carServicesAnimation} loop autoplay aria-label="Car services animation"/>:<div className="cw-lottie-fallback" aria-hidden="true">CW</div>}<p>Preparing your Buyer’s Safety Guide…</p></div></div>;
  if(error)return <div className="loading-screen"><div className="error-panel"><h2>Guide unavailable</h2><p>{error}</p><a href="/">Return to CoverWise</a></div></div>;
  const intel=vehicle.intelligence;
  const motTax=vehicle.motTax;
